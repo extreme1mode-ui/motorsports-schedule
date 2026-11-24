@@ -23,7 +23,7 @@ if (demoClock.enabled && typeof window !== 'undefined') {
     newName: () => { resetPlayer(); return true; },
     // 지금 이 기기의 나: { id, name }
     player: () => { const p = myPlayer(false); return p ? { id: p.id, ko: nameOf(p.id, 'ko'), en: nameOf(p.id, 'en') } : null; },
-    // 지금 숫자로 계산: 안내대로(진한 구간에서 손을 뗌) · 누르기만. id를 안 주면 13곳 모두
+    // 지금 숫자로 계산: 안내대로(진한 구간에서 손을 뗌) · 누르기만. id를 안 주면 모든 서킷
     sim: (id) => {
       const D = lapDiff();
       return LAP_TRACKS.filter((t) => !id || t.id === id).map((t) => {

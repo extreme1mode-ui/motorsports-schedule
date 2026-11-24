@@ -638,7 +638,7 @@ export default {
   'lap.stat.vmax': 'Top speed',
   'lap.again': 'Drive again',
   'lap.done': 'Close',
-  'lap.hub.note': 'Circuit shapes and turn positions come from the same data as the circuit map. This is not how a real car handles, and lap times differ from real ones.',
+  'lap.hub.note': 'Circuit shapes come from measured data. This is not how a real car handles, and lap times differ from real ones.',
   'lap.card.open': 'See the time card',
   'lap.card.share': 'Share',
   'lap.card.stats': 'Reaction {react}s',

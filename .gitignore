@@ -41,3 +41,7 @@ ds-bundle/
 .design-sync/.cache/
 .design-sync/learnings/
 .design-sync/node_modules
+
+# 한 바퀴 서킷 만들기 입력 · 중간 파일(tools/lap-circuits/README.md)
+tools/lap-circuits/in/
+tools/lap-circuits/work/
