@@ -646,7 +646,7 @@ export default {
   'lap.stat.vmax': '최고 속도',
   'lap.again': '다시 달리기',
   'lap.done': '닫기',
-  'lap.hub.note': '서킷 모양과 코너 위치는 서킷 맵과 같은 자료예요. 실제 차의 움직임이나 랩 타임과는 달라요.',
+  'lap.hub.note': '서킷 모양은 실측 자료예요. 실제 차의 움직임이나 랩 타임과는 달라요.',
   'lap.card.open': '기록 카드 보기',
   'lap.card.share': '공유하기',
   'lap.card.stats': '출발 반응 {react}초',

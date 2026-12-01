@@ -9,6 +9,7 @@ GitHub Actions(`.github/workflows/f1-results.yml`)가 아래 '경기 뒤 갱신'
 - 언제: 한국 시간 일 09:23 ~ 수 06:23 동안 3시간마다(UTC 일·월·화), 그리고 수~토 15:23 하루 한 번(늦게 나온 페널티 정정). GitHub 예약 실행은 몇 분~수십 분 늦을 수 있다.
 - 하는 일: `update.mjs --season 2026` → 안전 검사 `guard.mjs`(경기 수·순위 기준 라운드가 줄거나 순위가 비면 올리지 않는다) → main에 커밋·푸시 → `/data/v1/manifest.json`에 새 커밋과 파일이 들어갔는지 15분까지 확인.
 - Jolpica가 갱신 중일 때('순위 기준 …R와 마지막 결과 …R가 다르다')는 성공으로 끝내고 다음 실행에서 다시 한다.
+- Jolpica는 기본 User-Agent(node 등)를 403으로 막는다(2026-11-23~). update.mjs의 UA를 지우지 말 것.
 - 실패하면 GitHub이 메일을 보낸다. 알림은 그것뿐이다. 실행 요약에 update.mjs 출력 전체가 남는다. 그때는 아래 '경기 뒤 갱신'을 손으로 한다.
 - 손으로 돌리기: GitHub 저장소 › Actions › F1 results › Run workflow (`dry`를 켜면 파일을 고치지 않고 무엇이 바뀌는지만 본다)
 - 끄기: Actions › F1 results › `…` › Disable workflow

@@ -24,8 +24,10 @@ const hash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i +=
 const h2 = (x, y) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
 // 시가지 서킷(벽이 길에 붙고, 둘레가 건물). 나머지는 상설 서킷(포장 런오프 · 자갈밭 · 타이어 벽 · 나무)
-export const STREET = new Set(['mco26', 'sgp26', 'lvg26']);
-const TALL = { lvg26: [14, 150], sgp26: [14, 110], mco26: [10, 42] };
+// 제다 · 마이애미 · 마드링 · 바쿠: 길 양쪽이 콘크리트 벽인 임시 · 반시가지 서킷. 앨버트 파크는 공원 안이라 몬트리올처럼 상설로 둔다
+export const STREET = new Set(['mco26', 'sgp26', 'lvg26', 'sau26', 'mia26', 'mad26', 'aze26']);
+// 둘레 건물 높이(m) 범위. 계산으로 만든 장식이다
+const TALL = { lvg26: [14, 150], sgp26: [14, 110], mco26: [10, 42], aze26: [12, 80], sau26: [6, 40], mia26: [8, 50], mad26: [8, 40] };
 // 빛이 나아가는 방향(북서쪽 높은 곳에서 남동쪽 아래로). 그림자는 이 방향으로 눕는다
 export const SUN = (() => { const v = [0.32, 0.5, -0.8]; const l = Math.hypot(...v); return v.map((a) => a / l); })();
 const SH = [SUN[0] / -SUN[2], SUN[1] / -SUN[2]];   // 높이 1m당 그림자가 바닥에서 밀리는 거리

@@ -1,4 +1,4 @@
-// '서킷 한 바퀴' 난이도 점검: 13곳을 난이도 묶음마다 계산으로 달려 본다(브라우저 없이).
+// '서킷 한 바퀴' 난이도 점검: 모든 서킷(src/lap/tracks.json)을 난이도 묶음마다 계산으로 달려 본다(브라우저 없이).
 //   저장소 루트에서:  node tools/lap-sim.mjs            묶음 셋 모두
 //                     node tools/lap-sim.mjs normal     한 묶음만(easy · normal · hard)
 // 숫자를 바꾼 뒤에도 지켜야 하는 것
@@ -29,7 +29,7 @@ for (const name of presets) {
     if (guide.offCount || !guide.done || !hold.done || hold.t <= guide.t) bad += 1;
     console.log([raw.id.padEnd(6), f(guide).padEnd(9), f(E.botLap(tr, 'guide', 15)).padEnd(13), f(E.botLap(tr, 'guide', 30)).padEnd(13), f(E.botLap(tr, 'guide', 45)).padEnd(13), f(hold).padEnd(14), zones].join(' | '));
   }
-  console.log(bad ? `[${name}] 지켜야 하는 것을 어긴 서킷 ${bad}곳` : `[${name}] 13곳 모두 통과`);
+  console.log(bad ? `[${name}] 지켜야 하는 것을 어긴 서킷 ${bad}곳` : `[${name}] ${tracks.length}곳 모두 통과`);
   badAll += bad;
 }
 process.exit(badAll ? 1 : 0);
