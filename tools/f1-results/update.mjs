@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const JOLPICA = 'https://api.jolpi.ca/ergast/f1';
 const OPENF1 = 'https://api.openf1.org/v1';
+const UA = 'Gantry/1.0 (f1-results; +https://www.gantryracing.com)';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------- 받기 ----------
@@ -34,7 +35,7 @@ export function makeGet({ log = () => {} } = {}) {
     if (wait > 0) await sleep(wait);
     for (let attempt = 1; ; attempt++) {
       last[host] = Date.now();
-      const res = await fetch(url, { headers: { accept: 'application/json' } });
+      const res = await fetch(url, { headers: { accept: 'application/json', 'user-agent': UA } });
       if (res.ok) return res.json();
       if ((res.status === 429 || res.status >= 500) && attempt < 4) {
         const ms = res.status === 429 ? 30000 : 3000 * attempt;
