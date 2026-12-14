@@ -177,6 +177,7 @@ export default {
   // Live circuit map
   'cm.section': 'On site',
   'cm.title': 'Live circuit map',
+  'cm.3d.loading': 'Loading the map',
   'cm.sub': 'Grandstands, gates, MRT and session times on one map',
   'cm.sub.shuttle': 'Grandstands, gates, shuttles and session times on one map',
   'cm.sub.metro': 'Grandstands, gates, Metro and session times on one map',

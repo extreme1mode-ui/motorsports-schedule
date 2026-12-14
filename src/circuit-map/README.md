@@ -59,6 +59,25 @@
 
 **계측**: `circuit_map_opened {race_id, source}`, `attend_on` / `attend_off {race_id}`.
 
+## 3D 뷰어 (싱가포르)
+
+`venues/index.js`에 `map3d`가 있는 경기는 같은 레이어(`#cm`)에 3D 뷰어가 뜬다. 지금은 싱가포르(`sgp26`) 하나다.
+
+| 파일 | 하는 일 |
+|---|---|
+| `map3d-host.js`, `map3d-host.css` | 뷰어를 `#cm` 안 iframe에 띄우고 앱과 잇는다(`mountMap3D`). 받는 동안 그림과 진행 막대를 보여 준다. 열 때 따로 받는 작은 청크다 |
+| `map3d-can.js` | 이 기기가 3D를 그릴 수 있나(`canDraw3D`, WebGL2) |
+| `public/map3d/sgp26/` | 뷰어 한 장(`index.html`, `app.js`)과 장면(`scene.png`, `scene.json`, `light.jpg`), 글꼴, 받는 동안 보이는 그림. **만든 파일이다**: `tools/map3d/README.md` |
+
+- 뷰어는 앱과 따로 도는 페이지다. 둘 사이에는 같은 origin의 `postMessage`만 오간다(이벤트와 명령 목록은 `map3d-host.js` 맨 위).
+- 뷰어의 `2D` 버튼(위에서 보기)은 이 폴더의 `map-core.js`를 3D 그림 위에서 그대로 돌린다. **`map-core.js`, `map-markup.js`, 지도 CSS, `venues/sgp26/`, `styles/tokens.css`를 고치면 `npm run build:map3d`를 다시 돌려야** 뷰어에도 반영된다.
+- 티켓 · 자리 · 내 위치 · 담은 일정 · 표시 항목은 2D와 같은 저장소(`mapStoreFor`)에 남는다. 시계와 테마도 앱 것을 쓴다. 위켄드 동안에는 3D의 빛도 지금 시각을 따른다.
+- 2D로 여는 때: 기기가 WebGL2를 못 쓴다, 뷰어나 장면을 못 받았다, 20초 동안 소식이 없다. 그 방문 동안은 계속 2D로 연다.
+- 3D는 나갈 때마다 없앤다(WebGL 문맥 · 메모리). 다시 열면 장면은 브라우저 캐시에서 온다.
+- 나가기는 2D와 같다: 뷰어 안 뒤로 버튼, Esc(열린 것부터 닫고 남은 게 없으면 나간다), 브라우저 뒤로.
+
+**계측**: `map3d_loaded {ms, tier, race_id}`, `map_view_changed {to: top | 3d, race_id}`, `map3d_seat_viewed {stand, row, race_id}`, `map3d_slow {ms, race_id}`(품질을 끝까지 낮춰도 느린 기기, 한 번), `map3d_fallback {reason: nowebgl2 | load | timeout, race_id}`.
+
 ## 데모 시계 (`src/demo/`)
 
 `VITE_DEMO_CLOCK=1`로 빌드할 때만 켜진다. 기본 빌드에서는 `Date`를 건드리지 않고 시계 칩도 일반 칩이다.

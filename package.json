@@ -8,7 +8,8 @@
     "build": "vite build && node tools/build-race-pages.mjs && node tools/build-data.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
-    "card": "node tools/weekly-card/index.mjs"
+    "card": "node tools/weekly-card/index.mjs",
+    "build:map3d": "node tools/map3d/build.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",

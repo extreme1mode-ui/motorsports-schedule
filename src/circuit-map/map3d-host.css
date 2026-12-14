@@ -1,0 +1,19 @@
+/* 3D 서킷 맵: 지도 레이어(#cm) 안의 뷰어 iframe과, 받는 동안 덮는 그림 */
+#cm[data-m3d]{position:fixed;inset:0;z-index:90;background:#0B0D12}
+#cm .m3d{position:absolute;inset:0;overflow:hidden;background:#0B0D12}
+#cm .m3d iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#0B0D12}
+#cm .m3d-cover{position:absolute;inset:0;z-index:1;background:#0B0D12;transition:opacity 500ms}
+#cm .m3d-cover img{width:100%;height:100%;object-fit:cover;display:block}
+#cm .m3d-cover::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,0) 30%,rgba(0,0,0,.72))}
+#cm .m3d-back{position:absolute;left:8px;top:calc(8px + env(safe-area-inset-top,0px));z-index:1;display:inline-flex;align-items:center;gap:2px;min-height:44px;padding:0 14px 0 8px;
+  border:0;border-radius:12px;background:none;color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#cm .m3d-back[hidden]{display:none}
+#cm .m3d-back:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+#cm .m3d-load{position:absolute;left:20px;right:20px;bottom:calc(28px + env(safe-area-inset-bottom,0px));z-index:1;display:flex;flex-direction:column;gap:4px;color:#fff}
+#cm .m3d-load b{font-size:17px;line-height:25px;font-weight:700}
+#cm .m3d-load span{font-size:13px;line-height:19px;color:rgba(255,255,255,.82);font-variant-numeric:tabular-nums}
+#cm .m3d-bar{margin-top:8px;height:4px;border-radius:2px;background:rgba(255,255,255,.22);overflow:hidden}
+#cm .m3d-bar i{display:block;height:100%;background:#fff;transform-origin:0 50%;transform:scaleX(0);transition:transform 200ms}
+#cm .m3d.is-live .m3d-cover{opacity:0;pointer-events:none}
+@media (min-width:900px){#cm .m3d-load{left:40px;right:auto;width:360px;bottom:40px} #cm .m3d-back{left:28px;top:24px}}
+@media (prefers-reduced-motion:reduce){#cm .m3d-cover,#cm .m3d-bar i{transition:none}}
