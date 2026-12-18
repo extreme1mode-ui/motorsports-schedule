@@ -193,7 +193,8 @@ export function initUI(api) {
     ['해와 하늘', '싱가포르의 그 날짜와 시각으로 해의 위치를 계산했어요. 구름은 그림이고, 날씨와 달은 넣지 않았어요.'],
     ['세션 시각', 'Formula 1 공식 타임테이블의 싱가포르 시간이에요. 바뀔 수 있어요.'],
     ['스크린, 매점, 무대, 게이트', '공식 서킷 파크 맵에 표시된 자리에 세웠어요. 모양과 크기, 향하는 쪽은 그림이에요. 무대 조명은 공식 라인업의 공연 시간에 켜져요.'],
-    ['차, 관중, 나무', '달리는 차와 관중, 걸어 다니는 사람, 나무와 가로등, 트랙 옆 광고판과 깃발은 그림이에요. 실제 기록이나 위치가 아니에요. 광고판과 전광판에는 Gantry 로고와 문구를 넣었어요.'],
+    ['차 모형', 'F1 2026 concept · polygon model · 만든 이 Qvist_designs · CC BY 4.0 · sketchfab.com/3d-models/ea3bde709b1e4dc9b0ec8557d106ed42 · 부품 나누기 filan214 · 줄이기 BadCodes · Gantry에서 좌표와 도색을 바꾸고 먼 차용으로 더 줄였어요.'],
+    ['차, 관중, 나무', '달리는 차의 움직임과 관중, 걸어 다니는 사람, 나무와 가로등, 트랙 옆 광고판과 깃발은 그림이에요. 실제 기록이나 위치가 아니에요. 광고판과 전광판에는 Gantry 로고와 문구를 넣었어요.'],
     ['지도 자료', '© OpenStreetMap 기여자 · OpenFreeMap 2026년 9월 27일판'],
   ];
   for (const [k, v] of src) { const li = el('li'); li.append(el('b', null, k), document.createTextNode(v)); $('srclist').append(li); }

@@ -860,14 +860,26 @@ void main(){
   vec4 lf = lightField(vW.xz);
   vec3 alb = vC; float gloss = 0.0;
   if (vPart < 0.5) {
-    // livery: a second colour along the flanks and a number panel on the nose (plain shapes)
+    // livery on the real car shape: the team colour, a second colour on the wing end plates, the engine cover fin and the nose tip;
+    // what faces the road and the floor edge are bare carbon
     vec3 second = mix(vec3(0.78), vec3(0.03), step(0.45, dot(vC, vec3(0.33))));
-    alb = mix(alb, second, smoothstep(0.02, 0.0, abs(vL.y - 0.27) - 0.045) * step(vL.x, 0.3) * step(-1.9, vL.x) * 0.9);
-    alb = mix(alb, second, step(1.55, vL.x) * step(vL.x, 1.95) * step(0.0, N.y - 0.5) * 0.9);
-    gloss = 1.0;
+    float az = abs(vL.z);
+    float wingEnd = step(2.0, vL.x) * step(0.80, az) + step(vL.x, -1.8) * step(0.47, az);
+    float fin = step(vL.x, -0.2) * step(-1.95, vL.x) * (1.0 - smoothstep(0.05, 0.08, az)) * step(0.74, vL.y);
+    float nose = step(2.55, vL.x) * step(az, 0.26);
+    alb = mix(alb, second, clamp(wingEnd + fin + nose, 0.0, 1.0) * 0.92);
+    float under = max(smoothstep(-0.25, -0.60, N.y), 1.0 - smoothstep(0.100, 0.125, vL.y));
+    alb = mix(alb, vec3(0.018, 0.019, 0.022), under);
+    gloss = 1.0 - 0.8 * under;
+  } else if (vPart > 0.5 && vPart < 1.5) {
+    // tyre: a compound ring on the outer side wall
+    float r = length(vec2(vL.x - (vL.x > 0.0 ? 1.70 : -1.70), vL.y - 0.359));
+    float ring = step(0.915, abs(vL.z)) * smoothstep(0.283, 0.290, r) * (1.0 - smoothstep(0.306, 0.313, r));
+    alb = mix(alb, vec3(0.85, 0.66, 0.05), ring * 0.9);
   } else if (vPart > 3.5 && vPart < 4.5) {
-    float r = length(vec2(vL.x - (vL.x > 0.0 ? 1.72 : -1.70), vL.y - 0.365)) / 0.214;
-    alb = mix(vec3(0.03), vec3(0.20, 0.20, 0.21), step(0.25, r) * step(r, 0.85));
+    float r = length(vec2(vL.x - (vL.x > 0.0 ? 1.70 : -1.70), vL.y - 0.359)) / 0.236;
+    alb = mix(vec3(0.03), vec3(0.15, 0.15, 0.16), smoothstep(0.50, 0.58, r) * (1.0 - smoothstep(0.88, 0.96, r)));
+    gloss = 0.35;
   } else if (vPart > 4.5) gloss = 1.0;
   float ndl = max(dot(N, uSunDir), 0.0);
   vec3 hemi = mix(uAmbGnd, uAmbSky, N.y * 0.5 + 0.5);
@@ -940,8 +952,8 @@ void main(){
 export const DEPTH_FS = `void main(){}`;
 export const DEPTH_GROUND_VS = `
 layout(location=0) in vec2 aPos;
-uniform mat4 uLVP;
-void main(){ gl_Position = uLVP * vec4(aPos.x, 0.0, aPos.y, 1.0); }`;
+uniform mat4 uLVP; uniform float uY;
+void main(){ gl_Position = uLVP * vec4(aPos.x, uY, aPos.y, 1.0); }`;
 
 // soft dark patches under people and cars: what keeps them standing on the ground
 export const BLOB_VS = `

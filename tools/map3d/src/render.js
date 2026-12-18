@@ -293,6 +293,46 @@ export async function createRenderer(canvas, base, onProgress) {
     gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 28, 0); gl.vertexAttribDivisor(3, 1);
     gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 3, gl.FLOAT, false, 28, 16); gl.vertexAttribDivisor(4, 1);
   });
+  // the car model that travels with the scene (sections car_* and carf_*: the full shape for cars near the camera, a light copy for the rest)
+  const carModel = sec.car_v && sec.carf_v ? {} : null;
+  if (carModel) {
+    const mk = (vn, inn) => {
+      const o = { inst: new Float32Array(MAXCARS * 7), n: 0, count: sec[inn].count };
+      o.vao = vao(() => {
+        o.vbuf = buf(new Float32Array(bin.slice(sec[vn].off, sec[vn].off + sec[vn].len)));
+        gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
+        gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 12);
+        gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 28, 24);
+        o.buf = buf(o.inst, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW);
+        gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 28, 0); gl.vertexAttribDivisor(3, 1);
+        gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 3, gl.FLOAT, false, 28, 16); gl.vertexAttribDivisor(4, 1);
+        o.ibuf = buf(new Uint16Array(bin.slice(sec[inn].off, sec[inn].off + sec[inn].len)), gl.ELEMENT_ARRAY_BUFFER);
+      });
+      return o;
+    };
+    carModel.near = mk('car_v', 'car_i'); carModel.far = mk('carf_v', 'carf_i'); carModel.frame = null;
+    // the light copy at every car's place: what the water reflects
+    carModel.all = { count: carModel.far.count, vao: vao(() => {
+      gl.bindBuffer(gl.ARRAY_BUFFER, carModel.far.vbuf);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
+      gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 12);
+      gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 28, 24);
+      gl.bindBuffer(gl.ARRAY_BUFFER, carInstBuf);
+      gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 28, 0); gl.vertexAttribDivisor(3, 1);
+      gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 3, gl.FLOAT, false, 28, 16); gl.vertexAttribDivisor(4, 1);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, carModel.far.ibuf);
+    }) };
+  }
+  // which cars get the full shape this frame: the ones within reach of the eye, nearest first
+  function splitCars(f, maxNear, reach) {
+    if (carModel.frame === f) return; carModel.frame = f;
+    const d = f.cars.data, n = f.cars.n, order = [];
+    for (let i = 0; i < n; i++) { const dx = d[i * 7] - f.eye[0], dz = d[i * 7 + 1] - f.eye[2]; order.push([Math.sqrt(dx * dx + f.eye[1] * f.eye[1] + dz * dz), i]); }
+    order.sort((a, b) => a[0] - b[0]);
+    const N = carModel.near, F = carModel.far; N.n = 0; F.n = 0;
+    for (const [dist, i] of order) { const t = dist < reach && N.n < maxNear ? N : F; t.inst.set(d.subarray(i * 7, i * 7 + 7), t.n * 7); t.n++; }
+    for (const t of [N, F]) if (t.n) { gl.bindBuffer(gl.ARRAY_BUFFER, t.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, t.inst, 0, t.n * 7); }
+  }
   // light trails behind the cars (dynamic strip per car)
   const TR_N = 8, trailV = new Float32Array(MAXCARS * (TR_N + 1) * 2 * 4); let trailBuf;
   const trailIdx = new Uint16Array(MAXCARS * TR_N * 6);
@@ -554,7 +594,12 @@ export async function createRenderer(canvas, base, onProgress) {
     }
     if (f.cars && f.cars.n) {
       pr = P('car', S.CAR_VS, S.CAR_FS, def); setCommon(pr, f, mirY);
-      gl.bindVertexArray(carVAO); gl.drawArraysInstanced(gl.TRIANGLES, 0, carVerts, f.cars.n); stats.draws++; stats.tris += carVerts / 3 * f.cars.n;
+      if (carModel && mirY < 0) {   // the reflection does without the full shape
+        const t = carModel.all; gl.bindVertexArray(t.vao); gl.drawElementsInstanced(gl.TRIANGLES, t.count, gl.UNSIGNED_SHORT, 0, f.cars.n); stats.draws++; stats.tris += t.count / 3 * f.cars.n;
+      } else if (carModel) {
+        splitCars(f, q.carNear || 4, q.carReach || 90);
+        for (const t of [carModel.near, carModel.far]) if (t.n) { gl.bindVertexArray(t.vao); gl.drawElementsInstanced(gl.TRIANGLES, t.count, gl.UNSIGNED_SHORT, 0, t.n); stats.draws++; stats.tris += t.count / 3 * t.n; }
+      } else { gl.bindVertexArray(carVAO); gl.drawArraysInstanced(gl.TRIANGLES, 0, carVerts, f.cars.n); stats.draws++; stats.tris += carVerts / 3 * f.cars.n; }
     }
   }
   function drawBeams(f) {
@@ -614,7 +659,10 @@ export async function createRenderer(canvas, base, onProgress) {
     gl.colorMask(false, false, false, false);
     gl.enable(gl.POLYGON_OFFSET_FILL);
     gl.polygonOffset(2.0, 6.0);   // the ground as depth too, so the shade pass knows where things stand
-    gl.disable(gl.CULL_FACE); gl.useProgram(depthGround.p); gl.uniformMatrix4fv(depthGround.u.uLVP, false, f.vp);
+    // Here the ground goes in 0.6 m low. Everything painted flat on the ground (land, roads, water, track) lies exactly in the ground plane,
+    // and two flat things at the same depth cannot be told apart by a depth offset when the camera looks down from close:
+    // on some graphics chips they flickered through each other. The true ground depth is written after the flat layers.
+    gl.disable(gl.CULL_FACE); gl.useProgram(depthGround.p); gl.uniformMatrix4fv(depthGround.u.uLVP, false, f.vp); gl.uniform1f(depthGround.u.uY, -0.6);
     gl.bindVertexArray(groundVAO); gl.drawArrays(gl.TRIANGLES, 0, 6); stats.draws++; gl.enable(gl.CULL_FACE);
     gl.polygonOffset(1.0, 2.0);   // a hair behind, so the colour pass always passes
     gl.useProgram(depthSolid.p); gl.uniformMatrix4fv(depthSolid.u.uLVP, false, f.vp);
@@ -647,6 +695,11 @@ export async function createRenderer(canvas, base, onProgress) {
       if (f.cars && f.cars.n) { gl.uniform1f(pr.u.uCar, 1); gl.uniform1f(pr.u.uK, 0.55); gl.bindVertexArray(blobCarVAO); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, f.cars.n); stats.draws++; }
       gl.disable(gl.BLEND);
     }
+    // the ground's true depth, now that the flat layers are painted: what stands on it (and the shade pass) meets it at y = 0
+    gl.colorMask(false, false, false, false); gl.depthMask(true); gl.depthFunc(gl.LESS); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2.0, 6.0);
+    gl.useProgram(depthGround.p); gl.uniformMatrix4fv(depthGround.u.uLVP, false, f.vp); gl.uniform1f(depthGround.u.uY, 0.0);
+    gl.bindVertexArray(groundVAO); gl.drawArrays(gl.TRIANGLES, 0, 6); stats.draws++;
+    gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true); gl.depthFunc(gl.LEQUAL);
     // the 3D things: depth is already there, colour goes only where it shows
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
     drawObjects(f, q, 1, def);
@@ -730,7 +783,8 @@ export async function createRenderer(canvas, base, onProgress) {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.ldrTex); gl.uniform1i(sp.u.uTex, 0);
     gl.uniform2f(sp.u.uTexel, 1 / w, 1 / h); gl.uniform1f(sp.u.uSharp, clamp(0.30 + (canvas.width / w - 1) * 1.1, 0.30, 0.9));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    lastFrameInfo = { ao: aoOn, dof: dofOn, r11: caps.r11, out: canvas.width + 'x' + canvas.height, mirror: !!mirrorOn, chunks: visMain.length / 2, w, h, samples: T.samples, hdr: caps.hdr, draws: stats.draws, tris: Math.round(stats.tris) };
+    lastFrameInfo = { ao: aoOn, dof: dofOn, r11: caps.r11, out: canvas.width + 'x' + canvas.height, mirror: !!mirrorOn, chunks: visMain.length / 2, w, h, samples: T.samples, hdr: caps.hdr, draws: stats.draws, tris: Math.round(stats.tris),
+      carShapes: carModel ? (f.cars && f.cars.n ? [carModel.near.n, carModel.far.n] : [0, 0]) : null };   // cars drawn with the full shape and with the light copy (null: no car model in the scene)
   }
 
   // build the shader programs a view from a seat needs while the loading screen is still up, not at the first tap

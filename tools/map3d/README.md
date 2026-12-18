@@ -32,7 +32,7 @@ npm run build:map3d      # = node tools/map3d/build.mjs
 |---|---|
 | `public/map3d/sgp26/app.js`, `index.html` | 이 빌드가 만든다 |
 | `tools/map3d/src/map2d/` 가운데 `over3d.css`를 뺀 전부, `src/venue-sgp26.js` | 이 빌드가 제품 파일에서 만든다 |
-| `public/map3d/sgp26/scene.png`, `scene.json`, `light.jpg` | 장면(건물 · 도로 · 관람석 · 빛). 이 저장소 밖에서 만든 결과물이다. 바꾸려면 장면부터 다시 만들어야 한다 |
+| `public/map3d/sgp26/scene.png`, `scene.json`, `light.jpg` | 장면(건물 · 도로 · 관람석 · 빛 · 차 모형). 이 저장소 밖에서 만든 결과물이다. 바꾸려면 장면부터 다시 만들어야 한다 |
 | `public/map3d/sgp26/Pretendard-subset.woff` | 뷰어에 나오는 글자만 담은 글꼴. 뷰어에 새 글자가 생기면 그 글자는 기기 글꼴로 나온다 |
 
 ## 뷰어 주소의 해시
@@ -57,3 +57,7 @@ npm run build:map3d      # = node tools/map3d/build.mjs
 ## 출처
 
 장면의 건물 · 도로 · 물 · 녹지는 © OpenStreetMap 기여자(ODbL), 트랙은 bacinger/f1-circuits(MIT), 관람석 위치는 싱가포르 GP 공식 Circuit Park Map에서 읽었다. 뷰어 정보 카드의 출처 줄을 지우지 않는다.
+
+달리는 차의 모형은 Qvist_designs의 `F1 2026 concept (polygon model)`이다. 라이선스는 CC BY 4.0, 원본은 https://sketchfab.com/3d-models/ea3bde709b1e4dc9b0ec8557d106ed42 다(부품 나누기 filan214, 줄이기 BadCodes).
+Gantry에서 바꾼 것: 좌표축과 부품 번호, 헬멧과 후미등 추가, 먼 차용으로 더 줄인 사본, 도색. `scene.png`의 `car_*`(가까운 차) · `carf_*`(먼 차) 구역에 들어 있고 `scene.json`의 `car`에 같은 내용이 적혀 있다.
+CC BY 4.0은 저작자 표시가 조건이다. 뷰어 정보 카드의 `차 모형` 줄이 그 표시이므로 지우지 않는다. 이 모형을 다른 화면(관람석 페이지, 공유 그림, 토스)에 쓸 때도 같은 표시를 넣는다.

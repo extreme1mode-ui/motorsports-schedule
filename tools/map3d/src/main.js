@@ -33,8 +33,8 @@ const state = {
   layers: { stands: true, turns: true, places: true, gates: false }, live: null, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches,
 };
 const TIERS = {
-  high: { dpr: 2, maxPx: 2.8e6, dprOut: 2, maxOut: 6.2e6, msaa: 4, shadow: 4096, hq: true, refl: true, bloom: 6, trees: 1, fence: true, ao: true, seats: 2800, seatHi: 220, seatMid: 900, walkers: 2000, walkNear: 420, treeHi: 260 },
-  lite: { dpr: 1.6, maxPx: 1.1e6, dprOut: 3, maxOut: 3.3e6, msaa: 4, shadow: 2048, hq: false, refl: false, bloom: 4, trees: 0.5, fence: true, seats: 900, seatHi: 60, seatMid: 240, walkers: 500, walkNear: 100, treeHi: 80 },
+  high: { dpr: 2, maxPx: 2.8e6, dprOut: 2, maxOut: 6.2e6, msaa: 4, shadow: 4096, hq: true, refl: true, bloom: 6, trees: 1, fence: true, ao: true, seats: 2800, seatHi: 220, seatMid: 900, walkers: 2000, walkNear: 420, treeHi: 260, carNear: 8, carReach: 140 },
+  lite: { dpr: 1.6, maxPx: 1.1e6, dprOut: 3, maxOut: 3.3e6, msaa: 4, shadow: 2048, hq: false, refl: false, bloom: 4, trees: 0.5, fence: true, seats: 900, seatHi: 60, seatMid: 240, walkers: 500, walkNear: 100, treeHi: 80, carNear: 3, carReach: 70 },
 };
 function pickTier() {
   if (state.quality !== 'auto') return state.quality;
@@ -82,7 +82,7 @@ async function boot() {
   function stepCars(dt, n) {
     for (let i = 0; i < n; i++) {
       const c = cars[i]; const k = Math.floor(c.s / STEP) % NS;
-      c.s = (c.s + vs[k] * c.pace * dt) % TL;
+      c.s = ((c.s + vs[k] * c.pace * dt) % TL + TL) % TL;   // always inside the lap
       const f = c.s / STEP, i0 = Math.floor(f) % NS, i1 = (i0 + 1) % NS, t = f - Math.floor(f);
       const x = lerp(line[i0 * 4], line[i1 * 4], t), z = lerp(line[i0 * 4 + 1], line[i1 * 4 + 1], t);
       let tx = lerp(line[i0 * 4 + 2], line[i1 * 4 + 2], t), tz = lerp(line[i0 * 4 + 3], line[i1 * 4 + 3], t); const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
@@ -151,7 +151,9 @@ async function boot() {
   function frame(tms) {
     requestAnimationFrame(frame);
     if (document.hidden) { lastT = tms; return; }
-    const dtRaw = (tms - lastT) / 1000; lastT = tms; const dt = Math.min(dtRaw, 0.1);
+    // the first frame's time stamp can be earlier than the clock read at start-up (a busy start): never step backwards.
+    // A backward step put the car that starts at 0 m before the start of the lap, and from there its place could not be worked out: it vanished for the visit.
+    const dtRaw = (tms - lastT) / 1000; lastT = tms; const dt = Math.max(0, Math.min(dtRaw, 0.1));
     simT += dt;
     state.tier = pickTier(); const tier = TIERS[state.tier];
     const cw = canvas.clientWidth, ch = canvas.clientHeight;
