@@ -1,5 +1,5 @@
 // 라이브 서킷 맵 — 한 경기의 전체 화면 모드. 탭이 아니다.
-//   진입: 경기 상세의 '현장' 카드, 홈 히어로 아래 현장 줄('현장에 가요'를 켠 경기, 주말 동안만).
+//   진입: 경기 상세의 '현장' 카드, 홈 히어로 아래 현장 줄('현장에 가요'를 켠 경기, 주말 동안만), 홈의 3D 구좌(home/Map3DPromo.jsx).
 //   나가기: 뒤로 버튼(모바일 캡슐 왼쪽 / 데스크톱 패널 맨 위) · Esc(지도 안 레이어가 없을 때) · 브라우저 뒤로.
 //   나오면 들어오기 직전 화면 그대로(상세·스크롤 유지), 포커스는 누른 버튼으로.
 // 시계·테마는 앱 것 하나를 같이 쓴다. 지도 상태는 storage.circuitMap(레지스트리)에만 저장한다.
@@ -22,7 +22,7 @@ import { useFormat } from '../use-format.js';
 import { track } from '../analytics.js';
 
 export function CircuitMapProvider({ setTheme, children }) {
-  const [open, setOpen] = useState(null);            // { raceId, venue, from: 'detail' | 'home' } | null
+  const [open, setOpen] = useState(null);            // { raceId, venue, from: 'detail' | 'home', seat, row } | null
   const [attend, setAttend] = useState(() => storage.attend.read());
   // 경기마다 고른 티켓(카드·현장 줄에 표시). 지도 코어가 HOST.onTicket으로 알려 준다.
   const [tickets, setTickets] = useState(() => Object.fromEntries(VENUES.map((v) => [v.id, mapStoreFor(v.id).get('ticketInfo', null)])));
@@ -31,10 +31,12 @@ export function CircuitMapProvider({ setTheme, children }) {
 
   useEffect(() => { storage.attend.write(attend); }, [attend]);
 
-  const openMap = useCallback((race, from) => {
+  // opts.seat · opts.row: 3D를 그 자리에 앉은 채로 연다(3D가 없는 경기 · 2D로 넘어간 때는 쓰이지 않는다).
+  // opts.source: 계측에 남길 진입점 이름(없으면 from). from은 돌아갈 곳('detail' | 'home')이라 뒤로 버튼의 글자를 정한다.
+  const openMap = useCallback((race, from, opts) => {
     openerRef.current = document.activeElement;
-    track('circuit_map_opened', { race_id: race.id, source: from });
-    setOpen({ raceId: race.id, venue: venueOfRace(race).id, from });
+    track('circuit_map_opened', { race_id: race.id, source: (opts && opts.source) || from });
+    setOpen({ raceId: race.id, venue: venueOfRace(race).id, from, seat: (opts && opts.seat) || null, row: (opts && opts.row) || null });
     // 지도는 히스토리 한 칸: 브라우저/OS 뒤로 = 나가기.
     try { history.pushState({ ...(history.state || {}), gantryMap: race.id }, ''); pushedRef.current = true; } catch { pushedRef.current = false; }
   }, []);
@@ -138,6 +140,7 @@ function CircuitMapLayer() {
           src: m3.src, poster: m3.poster, posterTall: m3.posterTall,
           title: t('cm.title'), loadingText: t('cm.3d.loading'), backLabel: HOST.exitLabel(),
           share: false,                                  // 자리 공유는 관람석 페이지가 생긴 뒤에 켠다
+          seat: c.open?.seat || undefined, row: c.open?.row || undefined,   // 홈 구좌의 자리에서 열었으면 그 자리에서
           store: mapStoreFor(venue),
           clock: {
             now: () => demoClock.now(), get demo() { return demoClock.active; }, get speed() { return demoClock.speed; },

@@ -6,6 +6,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import './home2.css';
 import { buildHomePlan, homeHeadline, getCardState } from './plan.js';
 import { TimelineList } from './TimelineList.jsx';
+import { Map3DPromo } from './Map3DPromo.jsx';
 import { HomeChampions } from '../champions/Champions.jsx';
 import { homeChampions, nextSeasonOpeners } from '../champions/champions.js';
 import { SeasonBreak } from '../champions/SeasonBreak.jsx';
@@ -505,6 +506,7 @@ function HomeView({ now, races, myRaces, preferences, favorites, toggleFav, onOp
   const lapAt = lapHomePlace(races, minute, lapCfg.home);
   const lap = lapAt === 'top' ? <LapPromo races={races} now={minute} /> : <LapHome races={races} now={minute} />;
   const daysToNext = openers.length ? Math.max(1, fmt.dayDiff(openers[0].t, minute)) : null;
+  // 3D 서킷 맵 구좌: 다가오는 경기가 없으면 제목 바로 아래, 있으면 카드 덱 아래(이번 주말이 먼저다). 3D를 못 그리는 기기 · 토스에는 없다
   const head = (
     <div className="gx-home-top">
       <h1 className={shell.desktop ? 'gx-t30' : 'gx-t26'} data-view-title tabIndex={-1}><Roll>{daysToNext ? tr('home.break.title', { n: daysToNext }) : hl.title}</Roll></h1>
@@ -516,7 +518,9 @@ function HomeView({ now, races, myRaces, preferences, favorites, toggleFav, onOp
       <div className="gx-home home is-desk">
         {demoClock.enabled && <div style={{ display: 'flex', justifyContent: 'flex-end' }}><DemoClock /></div>}
         {head}
+        {!plan.hero && <Map3DPromo races={races} />}
         {plan.hero ? <DeckDesktop deck={deck} states={states} curs={curs} openAt={openAt} actions={actions} onGo={onGo} now={minute} /> : brk || <Empty onGo={onGo} />}
+        {plan.hero && <Map3DPromo races={races} />}
         <div className="gx-dhome-grid">
           <div className="gx-dhome-main">{timeline}{champs}</div>
           <aside className="gx-rail" aria-label={tr('home.railAria')}>
@@ -538,7 +542,9 @@ function HomeView({ now, races, myRaces, preferences, favorites, toggleFav, onOp
         <span className="gx-bar-r"><DemoClock /><GearBtn onClick={() => onGo('settings')} /></span>
       </header>
       {head}
+      {!plan.hero && <Map3DPromo races={races} />}
       {plan.hero ? <DeckMobile deck={deck} states={states} curs={curs} openAt={openAt} actions={actions} now={minute} /> : brk || <Empty onGo={onGo} />}
+      {plan.hero && <Map3DPromo races={races} band />}
       {lapAt === 'top' && <><Band />{lap}</>}
       {freshLast && last && <><Band />{last}</>}
       {plan.days.length > 0 && <><Band />{timeline}</>}
