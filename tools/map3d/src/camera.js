@@ -34,7 +34,9 @@ export function createCamera(el, bbox, hooks) {
     moved += Math.abs(dx) + Math.abs(dy);
     const h = el.clientHeight || 1;
     if (pts.size === 1) {
-      if (seat.on) { const k = seat.fov / 62 * 0.0042; seat.gyaw -= dx * k; seat.gpitch += dy * k; }
+      // in the seat the picture follows the finger both ways, as it does when the whole circuit is turned: drag right and what you see moves right
+      // (you look left), drag down and it moves down (you look up). Before, sideways went the other way round while up and down followed the finger.
+      if (seat.on) { const k = seat.fov / 62 * 0.0042; seat.gyaw += dx * k; seat.gpitch += dy * k; }
       else if (p.b === 2 || p.b === 1 || p.shift) pan(dx, dy, h);
       else { goal.yaw -= dx * 0.0055; goal.pitch += dy * 0.0045; }
     } else if (pts.size === 2) {
