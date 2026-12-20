@@ -201,6 +201,12 @@ export function initUI(api) {
   // mobile sheet
   $('mtoggle').addEventListener('click', () => { $('panel').classList.toggle('open'); setTimeout(markDirty, 300); });
   $('pclose').addEventListener('click', () => { $('panel').classList.remove('open'); setTimeout(markDirty, 300); });
+  // closes what lies on top of the 3D view, one thing at a call: a popover (view settings, map information), then the stand sheet of a narrow screen. Says whether it closed anything
+  function closeTop() {
+    for (const [b2, p2] of Object.entries(pops)) if (!p2.hidden) { p2.hidden = true; $(b2).setAttribute('aria-pressed', 'false'); return true; }
+    if (innerWidth < 860 && $('panel').classList.contains('open')) { $('panel').classList.remove('open'); setTimeout(markDirty, 300); return true; }
+    return false;
+  }
   addEventListener('keydown', e => { if (e.key === 'Escape') { if (state.seat) leaveSeat(); for (const [b2, p2] of Object.entries(pops)) { p2.hidden = true; $(b2).setAttribute('aria-pressed', 'false'); } $('panel').classList.remove('open'); } });
   // keyboard on the canvas
   $('gl').addEventListener('keydown', e => {
@@ -336,5 +342,5 @@ export function initUI(api) {
     time(); syncList();
     hint(true, matchMedia('(pointer: coarse)').matches ? '끌어서 돌리고, 두 손가락으로 옮기거나 당겨 보세요' : '끌어서 돌리고, 휠로 당겨 보세요');
   }
-  return { tap, hint, time, frame, ready, offset, dirtyKey: () => (state.sel || '') + '|' + (state.zone || '') + '|' + (state.seat || '') + '|' + state.row + '|' + JSON.stringify(state.layers), crowd: () => crowdK, sig: (o) => { o[0] = sigV[0]; o[1] = sigV[1]; return o; }, liveSession: () => liveCache, standState: i => { const s = stands[i]; if (state.seat) return 0; if (state.zone && s.zone !== state.zone) return 2; return s.id === state.sel ? 1 : 0; }, select, enterSeat, leaveSeat };
+  return { tap, hint, time, frame, ready, offset, closeTop, dirtyKey: () => (state.sel || '') + '|' + (state.zone || '') + '|' + (state.seat || '') + '|' + state.row + '|' + JSON.stringify(state.layers), crowd: () => crowdK, sig: (o) => { o[0] = sigV[0]; o[1] = sigV[1]; return o; }, liveSession: () => liveCache, standState: i => { const s = stands[i]; if (state.seat) return 0; if (state.zone && s.zone !== state.zone) return 2; return s.id === state.sel ? 1 : 0; }, select, enterSeat, leaveSeat };
 }

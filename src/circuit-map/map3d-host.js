@@ -17,7 +17,7 @@
 //   slow {ms}                품질을 끝까지 낮췄는데도 느리다(한 번)
 //   close                    뒤로 가기
 // 앱 → 뷰어 { type: 'gantry3d', cmd }
-//   init {store,clock}  ·  clock {clock}  ·  theme {theme}  ·  back(한 단계 뒤로: 시트 · 대화상자 → 자리 → close 요청)
+//   init {store,clock}  ·  clock {clock}  ·  theme {theme}  ·  back(한 단계 뒤로: 열린 시트 · 대화상자 · 팝오버 → 자리 → close 요청)
 
 import './map3d-host.css';
 
@@ -32,7 +32,7 @@ const NONE = {};
  * o.poster        받는 동안 보이는 그림(가로), o.posterTall(세로)
  * o.title         iframe 이름(스크린리더)
  * o.loadingText   '지도를 받는 중이에요'
- * o.backLabel     뷰어 안 뒤로 가기 글자('경기 상세'). null이면 뷰어가 뒤로 버튼을 그리지 않는다(토스)
+ * o.backLabel     뷰어 안 뒤로 가기 글자('경기 상세'). null이면 뷰어가 지도를 나가는 뒤로 버튼을 그리지 않는다(토스). 자리 화면의 '서킷으로 돌아가기'는 그대로 보인다
  * o.share         자리 화면에 공유 버튼을 보일지
  * o.siteLine      false면 3D 광고판에서 웹 주소 줄을 뺀다(토스)
  * o.themeSwitch   false면 지도 정보 시트의 화면 테마 고르기를 뺀다(테마가 하나뿐인 곳, 토스)

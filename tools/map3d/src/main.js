@@ -263,7 +263,8 @@ async function boot() {
       const eb = document.getElementById('embedback'), sh = document.getElementById('seatshare');
       if (ownBack && hp.get('back')) document.getElementById('embedbackt').textContent = hp.get('back');
       if (hp.get('eb')) document.querySelector('.eyebrow span:last-child').textContent = hp.get('eb');
-      eb.hidden = !ownBack; document.getElementById('seatback').hidden = !ownBack; sh.hidden = hp.get('share') === '0';
+      // a host's own back control (the Toss navigation bar) stands in for the map's exit button only. 'Back to the circuit' on the seat card is a step inside the map: it stays, or a seat would have no way out on the screen
+      eb.hidden = !ownBack; sh.hidden = hp.get('share') === '0';
 
       eb.addEventListener('click', () => post('close', {}));
       // Esc with nothing open in the 3D view leaves the map, as it does in the product's 2D map (in the top view the map core decides)
@@ -279,8 +280,8 @@ async function boot() {
         if (m.cmd === 'seat') goSeat(m.seat, m.row);
         else if (m.cmd === 'leave') ui.leaveSeat();
         else if (m.cmd === 'flat') { if (m.on) flat.enter(); else flat.leave(); }
-        // one step back, as a system back button means it: the map closes its own sheet or dialog first, then the seat, then the whole map
-        else if (m.cmd === 'back') { if (flat.isOn()) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); else if (state.seat) ui.leaveSeat(); else post('close', {}); }
+        // one step back, as a system back button means it: whatever lies on top closes first (in the top view the map's own sheet or dialog, in the 3D view a popover or the stand sheet), then the seat, then the whole map
+        else if (m.cmd === 'back') { if (flat.isOn()) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); else if (!ui.closeTop()) { if (state.seat) ui.leaveSeat(); else post('close', {}); } }
         else if (m.cmd === 'time') setTime(clamp(+m.day | 0, 0, 2), +m.min);
         else if (m.cmd === 'theme' && (m.theme === 'light' || m.theme === 'dark')) document.documentElement.dataset.theme = m.theme;
       });
