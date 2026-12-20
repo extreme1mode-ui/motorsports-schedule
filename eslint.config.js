@@ -5,7 +5,7 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist', 'dist-toss']),
+  globalIgnores(['dist', 'dist-toss', 'tools/map3d', 'public/map3d']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [

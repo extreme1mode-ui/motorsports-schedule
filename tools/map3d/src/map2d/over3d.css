@@ -1,0 +1,21 @@
+/* the product's 2D map chrome, laid over the 3D picture seen from above */
+#cmhost #cm { background: none; }
+#cm #mapwrap { background: none; }
+/* what the drawn map showed and the 3D scene now shows itself: land, water, roads, buildings, track, stands */
+#cm #mbg, #cm #m-dots, #cm .m-land, #cm .m-water, #cm .m-shore, #cm .m-green, #cm .m-pier, #cm .m-deck, #cm .m-rcase, #cm .m-roads, #cm .m-bldg, #cm .m-bridges, #cm .m-xstand, #cm #t-case, #cm #t-main, #cm #t-pit { display: none; }
+#cm #stands .m-stand { fill: transparent; }                       /* still the tap target of a stand */
+#cm #stands .m-stand.sel, #cm #stands .m-stand.seat { fill: none; stroke: var(--text); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+/* glass blurs whatever is behind it every frame; over a moving 3D picture that is costly, so the cards are solid here */
+#cmhost #cm { --glass: rgba(14,16,21,.94); }
+#cmhost[data-theme="light"] #cm { --glass: rgba(255,255,255,.96); }
+#cm .glass, #cm #sheet { -webkit-backdrop-filter: none; backdrop-filter: none; }
+#cm #b-3d, #cm #b-3d-m { font-size: 14px; font-weight: 700; }
+#cm .cap { max-width: calc(100% - var(--gut)*2 - 138px); }   /* room for three buttons beside it */
+@media (max-width: 899px) { #cm #ctrl .cgrp.g3d { display: none; } }   /* phone: the 3D button is in the top bar */
+/* a host that has its own back control (Toss) shows no second one */
+#cmhost.noexit #cm .cap-x, #cmhost.noexit #cm .exit-d { display: none; }
+#cmhost.noexit #cm .cap { padding-left: 12px; }
+/* street level: the live-session line thins out so the cars and the road stay visible under it */
+#cm #mapwrap[data-lod="2"] #t-live { opacity: .4; }
+/* the stretch of track a stand sees, and the stretch around a picked corner: a veil, so the road and cars still show */
+#cm .t-hi { opacity: .4; }

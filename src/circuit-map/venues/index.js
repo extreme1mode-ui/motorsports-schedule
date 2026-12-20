@@ -6,6 +6,10 @@
 //            (식: 바운딩 박스 → pad = max(w,h)·0.06 → 'M x y L …Z', 정수 반올림).
 //   sub    : 카드 설명 문구 i18n 키. 교통 수단 이름이 경기마다 달라 키를 나눈다.
 //   load   : 경기 데이터 청크(경기 설정 + base.json). 지도를 열 때(또는 미리 불러오기로) 받는다.
+//   map3d  : 3D 뷰어가 있는 경기만. 지도를 열면 3D로 뜨고, 못 그리는 기기 · 못 받은 때는 위의 2D 지도로 연다.
+//            src는 tools/map3d가 만드는 뷰어 페이지, poster · posterTall은 받는 동안 보이는 그림(가로 · 세로).
+//            seats는 홈 구좌(home/Map3DPromo.jsx)의 '자리에서 보기' 줄: [관람석 id, 이름, 가까운 코너 번호 | [앞 코너, 뒤 코너]].
+//            이름과 코너는 뷰어가 그 자리에서 보여 주는 값과 같다. 순서는 지도의 관람석 순서. 그림은 seatImg + '<id>.webp'(352×198).
 export const VENUES = [
   {
     id: 'jpn26', raceId: 'f1-2026-3-japanesegrandprix', sub: 'cm.sub.shuttle',
@@ -45,6 +49,16 @@ export const VENUES = [
   },
   {
     id: 'sgp26', raceId: 'f1-2026-17-singaporegrandprix', sub: 'cm.sub',
+    map3d: {
+      src: '/map3d/sgp26/index.html', poster: '/map3d/sgp26/hero.jpg', posterTall: '/map3d/sgp26/hero-p.jpg',
+      seatImg: '/map3d/sgp26/seats/',
+      seats: [
+        ['chicane2', 'Chicane @ Turn 2', 3], ['t1', 'Turn 1', 1], ['pitexit', 'Pit Exit', 1], ['republic', 'Republic', 5],
+        ['pit', 'Pit', [19, 1]], ['superpit', 'Super Pit', 19], ['bayfront', 'Bayfront', 17], ['marinabay', 'Marina Bay', 18],
+        ['padangB', 'Padang B', 10], ['stamford', 'Stamford', 7], ['connaught', 'Connaught', 14], ['empress', 'Empress', 12],
+        ['padangA', 'Padang A', 9], ['turn2', 'Turn 2', 1], ['raffles', 'Raffles', 5], ['promenade', 'Promenade', 17], ['skyline', 'Skyline', 18],
+      ],
+    },
     match: /Marina Bay|마리나 베이|Singapore/i,
     mini: { d: 'M1486 437L1465 285L1455 166L1452 152L1445 143L1433 139L1408 141L1389 136L1366 124L1356 116L1350 108L1345 101L1334 88L1324 86L1314 87L1301 100L1292 121L1286 174L1286 198L1289 217L1295 233L1304 251L1335 338L1346 392L1349 432L1346 449L1337 466L1321 477L1303 485L1289 488L925 467L895 461L853 445L595 297L586 292L571 285L562 288L553 301L505 383L468 453L462 465L455 467L447 463L355 367L333 351L315 341L295 345L289 349L274 363L259 391L171 548L103 669L86 698L87 713L89 730L95 742L112 757L134 772L151 783L172 790L183 794L186 801L180 813L177 824L176 837L185 866L193 878L207 891L229 911L273 946L282 955L291 974L303 990L314 1005L319 1007L329 1007L337 1005L344 1000L348 996L351 990L401 737L425 611L435 570L453 514L459 508L469 502L482 499L492 501L500 507L543 544L644 632L669 644L694 651L728 655L1014 670L1116 676L1136 676L1155 678L1159 684L1158 695L1159 713L1166 732L1175 741L1186 748L1204 753L1341 767L1431 772L1450 773L1459 772L1465 769L1472 760L1507 707L1514 694L1517 681L1514 653L1486 437Z', vb: '0 0 1603 1093' },
     load: () => import('./sgp26/chunk.js'),

@@ -57,7 +57,39 @@
 - 시계: 앱과 하나를 쓴다.
 - 세션 종료 시각: 서비스 데이터에는 시작 시각만 있다. 지도 안의 LIVE 판정은 `map-core.js`의 `TRACK_RAW`(행사 공식 타임테이블. 서포트 레이스 포함, SGT 시작·종료 시각)를 쓴다.
 
-**계측**: `circuit_map_opened {race_id, source}`, `attend_on` / `attend_off {race_id}`.
+**계측**: `circuit_map_opened {race_id, source}`(`source`: `detail` · `home` · `home_promo` · `home_promo_seat`), `attend_on` / `attend_off {race_id}`.
+
+## 3D 뷰어 (싱가포르)
+
+`venues/index.js`에 `map3d`가 있는 경기는 같은 레이어(`#cm`)에 3D 뷰어가 뜬다. 지금은 싱가포르(`sgp26`) 하나다.
+
+| 파일 | 하는 일 |
+|---|---|
+| `map3d-host.js`, `map3d-host.css` | 뷰어를 `#cm` 안 iframe에 띄우고 앱과 잇는다(`mountMap3D`). 받는 동안 그림과 진행 막대를 보여 준다. 열 때 따로 받는 작은 청크다 |
+| `map3d-can.js` | 이 기기가 3D를 그릴 수 있나(`canDraw3D`, WebGL2) |
+| `public/map3d/sgp26/` | 뷰어 한 장(`index.html`, `app.js`)과 장면(`scene.png`, `scene.json`, `light.jpg`), 글꼴, 받는 동안 보이는 그림. **만든 파일이다**: `tools/map3d/README.md` |
+
+- 뷰어는 앱과 따로 도는 페이지다. 둘 사이에는 같은 origin의 `postMessage`만 오간다(이벤트와 명령 목록은 `map3d-host.js` 맨 위).
+- 뷰어의 `2D` 버튼(위에서 보기)은 이 폴더의 `map-core.js`를 3D 그림 위에서 그대로 돌린다. **`map-core.js`, `map-markup.js`, 지도 CSS, `venues/sgp26/`, `styles/tokens.css`를 고치면 `npm run build:map3d`를 다시 돌려야** 뷰어에도 반영된다.
+- 티켓 · 자리 · 내 위치 · 담은 일정 · 표시 항목은 2D와 같은 저장소(`mapStoreFor`)에 남는다. 시계와 테마도 앱 것을 쓴다. 위켄드 동안에는 3D의 빛도 지금 시각을 따른다.
+- 2D로 여는 때: 기기가 WebGL2를 못 쓴다, 뷰어나 장면을 못 받았다, 20초 동안 소식이 없다. 그 방문 동안은 계속 2D로 연다.
+- 3D는 나갈 때마다 없앤다(WebGL 문맥 · 메모리). 다시 열면 장면은 브라우저 캐시에서 온다.
+- 나가기는 2D와 같다: 뷰어 안 뒤로 버튼, Esc(열린 것부터 닫고 남은 게 없으면 나간다), 브라우저 뒤로.
+
+**계측**: `map3d_loaded {ms, tier, race_id}`, `map_view_changed {to: top | 3d, race_id}`, `map3d_seat_viewed {stand, row, race_id}`, `map3d_slow {ms, race_id}`(품질을 끝까지 낮춰도 느린 기기, 한 번), `map3d_fallback {reason: nowebgl2 | load | timeout, race_id}`.
+
+### 홈 구좌 (`src/home/Map3DPromo.jsx`, `map3d-promo.css`)
+
+홈에서 3D 서킷 맵으로 들어가는 큰 구좌다. 밤의 서킷 그림(받는 동안 보이는 그림과 같은 파일), 한 줄, 버튼, 그리고 `자리에서 보기` 줄(관람석 17곳).
+
+- 보이는 조건: 지도 Provider가 있다(토스에는 없다) · 일정에 `map3d.seats`가 있는 경기가 있다 · 이 기기가 3D를 그릴 수 있다(`canDraw3D`). 못 그리는 기기에는 구좌째 없다.
+- 자리: 다가오는 경기가 없을 때(시즌 사이)는 제목 바로 아래, 있을 때는 카드 덱 아래.
+- 홈에서는 3D를 돌리지 않는다. 그림 · 버튼 → `openMap(race, 'home', { source: 'home_promo' })`, 자리 → `openMap(race, 'home', { source: 'home_promo_seat', seat, row: 'mid' })`. 뒤로 = 홈.
+- `openMap`의 세 번째 인자: `seat` · `row`는 3D를 그 자리에 앉은 채로 열고, `source`는 계측에 남는 진입점 이름이다(없으면 `from`).
+- 자리 목록은 `venues/index.js`의 `map3d.seats`(`[관람석 id, 이름, 가까운 코너 | [앞, 뒤]]`), 그림은 `public/map3d/sgp26/seats/<id>.webp`(352×198). 이름과 코너는 뷰어가 그 자리에서 보여 주는 값과 같아야 한다.
+- 문구는 `home.map3d.*`(ko · en). 구좌를 내리려면 `Home.jsx`의 `<Map3DPromo …>` 네 줄(모바일 · 데스크톱 각각 제목 아래 · 덱 아래)을 뺀다.
+
+**계측**: `home_promo_shown {race_id}`(반 넘게 보였을 때, 한 번 들어와서 한 번), `circuit_map_opened`의 `source`에 `home_promo` · `home_promo_seat`.
 
 ## 데모 시계 (`src/demo/`)
 
