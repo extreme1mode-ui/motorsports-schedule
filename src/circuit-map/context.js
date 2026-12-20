@@ -2,13 +2,19 @@
 import { createContext, useContext } from 'react';
 import { storage } from '../storage/index.js';
 import { venueOfRace } from './venues/index.js';
+import { canDraw3D } from './map3d-can.js';
+import { IS_TOSS } from '../platform.js';
 
 export const CircuitMapCtx = createContext(null);
 export const useCircuitMap = () => useContext(CircuitMapCtx);
 
 // 지도가 있는 경기: venues/index.js에 등록된 경기.
+// 토스: 2D 지도를 넣지 않는다 — 3D 뷰어(map3d)가 있는 경기이고 이 기기가 3D를 그릴 수 있을 때만.
+//   상세의 지도 줄 · '현장에 가요' · 홈 현장 줄이 모두 이것으로 정해진다.
 export function hasMap(race) {
-  return !!venueOfRace(race);
+  const v = venueOfRace(race);
+  if (IS_TOSS) return !!(v && v.map3d) && canDraw3D();
+  return !!v;
 }
 
 // 지도 코어가 쓰는 저장소. 레지스트리의 한 레코드(storage.circuitMap, JSON 객체) 안에 키별로 둔다.

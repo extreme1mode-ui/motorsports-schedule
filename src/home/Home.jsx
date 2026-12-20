@@ -188,7 +188,7 @@ function FootItem({ race, cur, now }) {
   return (
     <>
       {cur && <p className="gx-cur gx-t15"><span className="gx-badge">{tr('home.curation')}</span>{cur.text}</p>}
-      {!IS_TOSS && <HeroSiteRow race={race} now={new Date(now)} />}
+      <HeroSiteRow race={race} now={new Date(now)} />
     </>
   );
 }
@@ -514,7 +514,7 @@ function HomeView({ now, races, myRaces, preferences, favorites, toggleFav, onOp
   const firstSec = !IS_TOSS ? null : shell.desktop ? 'timeline'
     : [[lapAt === 'top', 'lap'], [freshLast && last, 'last'], [plan.days.length > 0, 'timeline'], [champs, 'champs'], [popular, 'popular'], [!freshLast && last, 'last'], [disc, 'disc'], [plan.later.length > 0, 'later']].find(([on]) => on)?.[1];
   const ad = (k) => (IS_TOSS && k === firstSec ? <AdBanner slot="home" margin="24px 0" /> : null);
-  // 3D 서킷 맵 구좌: 다가오는 경기가 없으면 제목 바로 아래, 있으면 카드 덱 아래(이번 주말이 먼저다). 3D를 못 그리는 기기 · 토스에는 없다
+  // 3D 서킷 맵 구좌: 다가오는 경기가 없으면 제목 바로 아래, 있으면 카드 덱 아래(이번 주말이 먼저다). 3D를 못 그리는 기기에는 없다
   const head = (
     <div className="gx-home-top">
       <h1 className={shell.desktop ? 'gx-t30' : 'gx-t26'} data-view-title tabIndex={-1}><Roll>{daysToNext ? tr('home.break.title', { n: daysToNext }) : hl.title}</Roll></h1>

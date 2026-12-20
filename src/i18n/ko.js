@@ -186,6 +186,7 @@ export default {
   'cm.section': '현장',
   'cm.title': '라이브 서킷 맵',
   'cm.3d.loading': '지도를 받는 중이에요',
+  'cm.3d.shareText': '{race} {stand}에서 본 모습',
   'cm.sub': '관람석·게이트·MRT와 세션 시간을 한 지도에서',
   'cm.sub.shuttle': '관람석·게이트·셔틀과 세션 시간을 한 지도에서',
   'cm.sub.metro': '관람석·게이트·메트로와 세션 시간을 한 지도에서',

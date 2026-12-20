@@ -14,6 +14,8 @@ export const IS_TOSS = import.meta.env.MODE === 'toss'
 // - onSystemBack(handler)  -> () => void       시스템 뒤로가기 구독. 반환 함수로 해제한다.
 // - shareRace({ id, title }) -> Promise<boolean>  앱 공유 시트로 공유했으면(또는 처리했으면) true.
 //                                                 false면 화면이 웹 공유(navigator.share·클립보드)로 간다.
+// - shareSeat({ id, seat, row, title }) -> Promise<boolean>  3D 서킷 맵 자리 화면의 공유. 앱 공유 시트로 공유했으면 true.
+//                                                 웹은 아직 자리 공유가 없어 false.
 // - attachBanner(slot, element, { onRendered, onEmpty }) -> () => void
 //                                  배너 광고를 element에 붙이고, 반환 함수로 뗀다. 웹은 광고가 없어 아무것도 하지 않는다.
 //                                  광고가 그려지면 onRendered, 없거나(no fill·실패·미지원) 못 그리면 onEmpty.
@@ -25,6 +27,7 @@ const webPlatform = {
   clearLaunchParam: () => {},
   onSystemBack: () => () => {},
   shareRace: async () => false,
+  shareSeat: async () => false,
   attachBanner: () => () => {},
   saveImage: async () => false,
   haptic: (kind) => { try { navigator.vibrate?.(kind === 'off' ? 40 : 20); } catch { /* 진동을 못 쓰는 브라우저 */ } },
@@ -39,6 +42,7 @@ export function setPlatform(next) {
 export const launchParam = (name) => impl.launchParam(name);
 export const clearLaunchParam = (name) => impl.clearLaunchParam(name);
 export const shareRace = (args) => impl.shareRace(args);
+export const shareSeat = (args) => impl.shareSeat(args);
 export const attachBanner = (slot, element, handlers) => impl.attachBanner(slot, element, handlers);
 export const saveImage = (args) => impl.saveImage(args);
 export const haptic = (kind) => impl.haptic(kind);

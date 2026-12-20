@@ -9,6 +9,10 @@
 //
 // 3D: venues/index.js에 map3d가 있는 경기는 같은 레이어에 3D 뷰어(map3d-host.js → public/map3d/<경기>/)를 띄운다.
 // 이 기기가 못 그리거나(WebGL2 없음) 뷰어를 못 받으면 그 자리에서 2D 지도로 연다. 3D는 닫을 때마다 없앤다.
+//
+// 토스(IS_TOSS): 3D만 연다(2D 지도 없음 — 못 그리면 진입점이 없고, 열다가 실패하면 지도를 닫는다).
+//   화면 안 뒤로 버튼 · 웹 주소 줄 · 테마 고르기를 빼고, 히스토리를 쓰지 않는다 — 뒤로는 App.jsx의 시스템 뒤로가 backMap()으로 맡는다.
+//   자리 화면의 공유는 토스 공유(platform.shareSeat).
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import './entry.css';
@@ -20,6 +24,8 @@ import { demoClock } from '../demo/clock.js';
 import { useT } from '../i18n/index.js';
 import { useFormat } from '../use-format.js';
 import { track } from '../analytics.js';
+import { IS_TOSS, shareSeat } from '../platform.js';
+import { racePathId } from '../share-link.js';
 
 export function CircuitMapProvider({ setTheme, children }) {
   const [open, setOpen] = useState(null);            // { raceId, venue, from: 'detail' | 'home', seat, row } | null
@@ -28,6 +34,7 @@ export function CircuitMapProvider({ setTheme, children }) {
   const [tickets, setTickets] = useState(() => Object.fromEntries(VENUES.map((v) => [v.id, mapStoreFor(v.id).get('ticketInfo', null)])));
   const openerRef = useRef(null);
   const pushedRef = useRef(false);
+  const host3dRef = useRef(null);                     // 레이어가 알려 준 '지금 떠 있는 3D 뷰어' 읽기 함수. backMap이 한 단계 뒤로를 맡긴다
 
   useEffect(() => { storage.attend.write(attend); }, [attend]);
 
@@ -36,8 +43,9 @@ export function CircuitMapProvider({ setTheme, children }) {
   const openMap = useCallback((race, from, opts) => {
     openerRef.current = document.activeElement;
     track('circuit_map_opened', { race_id: race.id, source: (opts && opts.source) || from });
-    setOpen({ raceId: race.id, venue: venueOfRace(race).id, from, seat: (opts && opts.seat) || null, row: (opts && opts.row) || null });
-    // 지도는 히스토리 한 칸: 브라우저/OS 뒤로 = 나가기.
+    setOpen({ raceId: race.id, race, venue: venueOfRace(race).id, from, seat: (opts && opts.seat) || null, row: (opts && opts.row) || null });
+    // 지도는 히스토리 한 칸: 브라우저/OS 뒤로 = 나가기. 토스는 히스토리를 쓰지 않는다(시스템 뒤로가 backMap을 부른다).
+    if (IS_TOSS) { pushedRef.current = false; return; }
     try { history.pushState({ ...(history.state || {}), gantryMap: race.id }, ''); pushedRef.current = true; } catch { pushedRef.current = false; }
   }, []);
   const closeMap = useCallback(() => {
@@ -45,7 +53,11 @@ export function CircuitMapProvider({ setTheme, children }) {
     pushedRef.current = false;
     setOpen(null);
   }, []);
+  // 시스템 뒤로(토스): 3D가 떠 있으면 뷰어가 한 단계 물러나고(시트 · 대화상자 → 자리 → 닫기), 아니면 바로 닫는다.
+  const registerHost3D = useCallback((get) => { host3dRef.current = get; }, []);
+  const backMap = useCallback(() => { const h = host3dRef.current && host3dRef.current(); if (h) h.back(); else closeMap(); }, [closeMap]);
   useEffect(() => {
+    if (IS_TOSS) return undefined;
     const onPop = () => { if (!history.state?.gantryMap) { pushedRef.current = false; setOpen(null); } };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -67,8 +79,8 @@ export function CircuitMapProvider({ setTheme, children }) {
   // (컨텍스트 값을 밖에서 고치지 않는다).
   const takeOpener = useCallback(() => { const el = openerRef.current; openerRef.current = null; return el; }, []);
 
-  const value = useMemo(() => ({ open, openMap, closeMap, attend, toggleAttend, ticketOf, onTicket, takeOpener, setTheme }),
-    [open, openMap, closeMap, attend, toggleAttend, ticketOf, onTicket, takeOpener, setTheme]);
+  const value = useMemo(() => ({ open, openMap, closeMap, backMap, registerHost3D, attend, toggleAttend, ticketOf, onTicket, takeOpener, setTheme }),
+    [open, openMap, closeMap, backMap, registerHost3D, attend, toggleAttend, ticketOf, onTicket, takeOpener, setTheme]);
   return (
     <CircuitMapCtx.Provider value={value}>
       {children}
@@ -81,13 +93,17 @@ export function CircuitMapProvider({ setTheme, children }) {
 function CircuitMapLayer() {
   const ctx = useCircuitMap();
   const tr = useT();
+  const fmt = useFormat();
   const elRef = useRef(null);
   const apiRef = useRef(null);
   const h3Ref = useRef(null);                         // 3D 뷰어(mountMap3D가 돌려준 것). 닫으면 없앤다
-  const [no3d, setNo3d] = useState(false);            // 이번 방문에 3D를 못 띄웠다 → 2D로 연다
-  const live = useRef({ ctx, tr });
+  const [no3d, setNo3d] = useState(false);            // 이번 방문에 3D를 못 띄웠다 → 2D로 연다(웹만)
+  const live = useRef({ ctx, tr, fmt });
   // 최신 값은 렌더 중이 아니라 커밋 뒤에 넣는다. 아래 열기 effect보다 먼저 선언해 순서를 보장한다.
-  useLayoutEffect(() => { live.current = { ctx, tr }; });
+  useLayoutEffect(() => { live.current = { ctx, tr, fmt }; });
+  // Provider의 backMap(토스 시스템 뒤로)이 지금 떠 있는 3D 뷰어를 찾을 수 있게 알려 둔다
+  const registerHost3D = ctx.registerHost3D;
+  useEffect(() => { registerHost3D(() => h3Ref.current); return () => registerHost3D(null); }, [registerHost3D]);
   const isOpen = !!ctx.open;
   const [phase, setPhase] = useState('closed');       // 'in' | 'open' | 'out' | 'closed'
   const [prevOpen, setPrevOpen] = useState(isOpen);
@@ -104,6 +120,15 @@ function CircuitMapLayer() {
     exitAria: () => { const { tr: t, ctx: c } = live.current; return t('cm.backAria', { to: t(c.open?.from === 'home' ? 'cm.back.home' : 'cm.back.detail') }); },
     setTheme: (v) => live.current.ctx.setTheme?.(v),
     onTicket: (info) => { const o = live.current.ctx.open; if (o) live.current.ctx.onTicket(o.venue, info); },
+    // 자리 화면의 공유(토스). 글: '{경기 이름} {관람석 이름}에서 본 모습'. 관람석 이름을 못 읽으면 경기 이름만.
+    shareSeat: ({ seat, row }) => {
+      const { ctx: c, tr: t, fmt: f } = live.current; const o = c.open;
+      if (!o || !o.race || !seat) return;
+      const name = f.race(o.race).name;
+      const stand = (venueById(o.venue)?.map3d?.seats || []).find((s) => s[0] === seat)?.[1];
+      shareSeat({ id: racePathId(o.race), seat, row, title: stand ? t('cm.3d.shareText', { race: name, stand }) : name })
+        .then((ok) => { if (ok) track('map3d_seat_shared', { stand: seat, row, race_id: o.raceId, method: 'toss' }); });
+    },
   }), []);
 
   // 열기: 청크를 기다림 → (처음 한 번) 마크업·코어 생성 → 보이게 → enter → 포커스.
@@ -121,10 +146,12 @@ function CircuitMapLayer() {
     };
     const drop3d = () => { if (h3Ref.current) { h3Ref.current.destroy(); h3Ref.current = null; } };
     // 3D를 못 그리거나 못 받았다 → 같은 자리에서 2D 지도로(no3d가 켜지면 이 effect가 2D 쪽으로 다시 돈다)
+    // 토스는 2D 지도가 없다 → 기록만 남기고 지도를 닫는다(새 문구는 만들지 않는다)
     const to2d = (reason) => {
       drop3d();
       track('map3d_fallback', { race_id: live.current.ctx.open?.raceId, reason });
-      setNo3d(true);
+      if (IS_TOSS) live.current.ctx.closeMap();
+      else setNo3d(true);
     };
     if (m3) {
       loadMap3DHost().then(({ canDraw3D, mountMap3D }) => {
@@ -138,15 +165,17 @@ function CircuitMapLayer() {
         const raceId = c.open?.raceId;
         h3Ref.current = mountMap3D(el, {
           src: m3.src, poster: m3.poster, posterTall: m3.posterTall,
-          title: t('cm.title'), loadingText: t('cm.3d.loading'), backLabel: HOST.exitLabel(),
-          share: false,                                  // 자리 공유는 관람석 페이지가 생긴 뒤에 켠다
+          title: t('cm.title'), loadingText: t('cm.3d.loading'),
+          // 토스: 화면 안 뒤로 버튼 없음(내비게이션 바) · 웹 주소 줄 없음 · 테마 하나 · 자리 공유는 토스 공유
+          backLabel: IS_TOSS ? null : HOST.exitLabel(),
+          ...(IS_TOSS ? { siteLine: false, themeSwitch: false, share: true, onShare: HOST.shareSeat } : { share: false }),   // 웹: 자리 공유는 관람석 페이지가 생긴 뒤에 켠다
           seat: c.open?.seat || undefined, row: c.open?.row || undefined,   // 홈 구좌의 자리에서 열었으면 그 자리에서
           store: mapStoreFor(venue),
           clock: {
             now: () => demoClock.now(), get demo() { return demoClock.active; }, get speed() { return demoClock.speed; },
             set: HOST.setClock, real: HOST.setReal, subscribe: HOST.onClock,
           },
-          onClose: HOST.exit, onTheme: HOST.setTheme,
+          onClose: HOST.exit, onTheme: IS_TOSS ? undefined : HOST.setTheme,
           onTicket: (info) => live.current.ctx.onTicket(venue, info),
           onEvent: (name, props) => track(name, { ...props, race_id: raceId }),
           onFail: (reason) => { if (!cancelled) to2d(reason); },
@@ -158,6 +187,7 @@ function CircuitMapLayer() {
       });
       return () => { cancelled = true; };
     }
+    if (IS_TOSS) { live.current.ctx.closeMap(); return undefined; }   // 토스에는 2D 지도가 없다(hasMap이 막아 여기 오지 않는다)
     loadMapChunk(venue).then(({ GantryMap, mapMarkup, VN, BASE }) => {
       const el = elRef.current;
       if (cancelled || !el) return;

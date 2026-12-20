@@ -27,6 +27,8 @@ import { Icon } from './ui2/Icon.jsx';
 import { storage } from './storage/index.js';
 import { setAppTitle } from './document-title.js';
 import { CircuitMapProvider } from './circuit-map/CircuitMap.jsx';
+import { useCircuitMap, hasMap } from './circuit-map/context.js';
+import { venueOfRace } from './circuit-map/venues/index.js';
 import { DemoClockSheet } from './demo/DemoClockSheet.jsx';
 import { IS_TOSS, launchParam, clearLaunchParam, useSystemBack } from './platform.js';
 import { LapLayer } from './lap/LapLayer.jsx';
@@ -125,13 +127,15 @@ export default function Root() {
   return (
     <FormatProvider locale={prefs.preferences.locale} timeZone={prefs.preferences.timezone} country={prefs.preferences.country}>
       {/* 서킷 맵 레이어는 모바일·웹 셸 바깥에 둔다 — 창 크기로 셸이 바뀌어도 지도와 상태가 유지된다.
-          토스 빌드는 지도와 데모 시계를 쓰지 않는다. */}
+          토스 빌드는 데모 시계를 쓰지 않고, 지도는 3D가 있는 경기만 3D로 연다(2D 지도 없음 — circuit-map/context.js의 hasMap). */}
       {IS_TOSS ? (
-        <div className="gx" style={{ display: 'contents' }}>
-          {screen}
-          <LapLayer />
-          <div id="gx-layer" className="gx-layer" />
-        </div>
+        <CircuitMapProvider setTheme={setTheme}>
+          <div className="gx" style={{ display: 'contents' }}>
+            {screen}
+            <LapLayer />
+            <div id="gx-layer" className="gx-layer" />
+          </div>
+        </CircuitMapProvider>
       ) : (
         <CircuitMapProvider setTheme={setTheme}>
           {/* UX v2 토큰의 루트(tokens-v2.css). 상자를 만들지 않아(display: contents) 지금 셸 배치는 그대로다.
@@ -245,6 +249,21 @@ function App({ theme, setTheme, themePref, onShareLinkDone, startRedo, entry, on
   const openFromSaved = useCallback((race, source = 'saved') => openFrom(race, source), [openFrom]);
   // 공유 주소(/race/<id>): 들어오면 그 상세를 열고, 열고 닫을 때 주소를 맞춘다.
   useRaceLink({ races: raceList, ready: !schedule.loading, openRace, openFrom, onDone: onShareLinkDone });
+  // 토스 자리 공유 링크(?race=<id>&seat=<관람석>&row=<front|mid|back>): 링크로 연 상세 위에 지도를 그 자리로 연다.
+  //   그 경기의 자리 목록(map3d.seats)에 없는 자리이거나 3D를 못 그리는 기기(hasMap 거짓)면 상세만 둔다.
+  const cmap = useCircuitMap();
+  useEffect(() => {
+    if (!IS_TOSS || !openRace || !cmap) return;
+    const seat = launchParam('seat');
+    if (!seat) return;
+    const row = launchParam('row');
+    const linked = launchParam('race');
+    clearLaunchParam('seat'); clearLaunchParam('row');
+    if (linked !== openRace.staticId && linked !== openRace.id) return;
+    const seats = venueOfRace(openRace)?.map3d?.seats || [];
+    if (!hasMap(openRace) || !seats.some((s) => s[0] === seat)) return;
+    cmap.openMap(openRace, 'detail', { seat, row: ['front', 'mid', 'back'].includes(row) ? row : 'mid', source: 'share_link' });
+  }, [openRace, cmap]);
 
   // ---------- 탭 ----------
   // 탭 전환: 떠나기 전 scrollTop 저장 → View Transition(지원 시) 안에서 동기 커밋 → 복원은 useScrollMemory의 layout effect.
@@ -285,11 +304,12 @@ function App({ theme, setTheme, themePref, onShareLinkDone, startRedo, entry, on
   useScrollEdges(rootRef);
   useDevShellHook(shell);
   // 토스 시스템 뒤로(SPEC 9장): 시트 닫기 → 화면 스택(상세·설정·시리즈) → 홈이 아닌 탭은 홈 → 홈에서는 구독하지 않아 미니앱 종료
-  // '한 바퀴' 레이어가 열려 있으면 그것부터 닫는다
+  // 서킷 맵이 열려 있으면 지도가 먼저(한 단계씩: 지도 시트 · 대화상자 → 자리 → 지도 닫기), 그다음 '한 바퀴' 레이어
   const lapOpen = useOpenLap();
-  const backTarget = !IS_TOSS ? null : lapOpen ? 'lap' : shell.sheet ? 'sheet' : stack.length ? 'stack' : view !== 'home' ? 'home' : null;
+  const backTarget = !IS_TOSS ? null : cmap?.open ? 'map' : lapOpen ? 'lap' : shell.sheet ? 'sheet' : stack.length ? 'stack' : view !== 'home' ? 'home' : null;
   useSystemBack(backTarget !== null, () => {
-    if (backTarget === 'lap') closeLap();
+    if (backTarget === 'map') cmap.backMap();
+    else if (backTarget === 'lap') closeLap();
     else if (backTarget === 'sheet') shell.closeSheet();
     else if (backTarget === 'stack') back();
     else if (backTarget === 'home') onGo('home');
