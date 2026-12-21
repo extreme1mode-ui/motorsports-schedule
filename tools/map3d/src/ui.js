@@ -2,12 +2,13 @@ import { m4, clamp } from './glx.js';
 import { rayFrom } from './camera.js';
 import { computeEnv } from './env.js';
 import { sunPos, sunsetMin } from './sun.js';
+import LOOK from 'map3d-look';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const hhmm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(Math.round(m) % 60).padStart(2, '0');
 const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
-const LAT = 1.2914, LON = 103.864;
+const LAT = LOOK.lat, LON = LOOK.lon;
 
 export function initUI(api) {
   const { meta, cam, state, VENUE, R } = api;
@@ -69,6 +70,14 @@ export function initUI(api) {
       cam.flyTo({ tx: (s.c[0] + s.look[0]) / 2, tz: (s.c[1] + s.look[1]) / 2, dist: clamp(span * 3.0, 220, 520), yaw: Math.atan2(vx, vz) + 0.5, pitch: 0.52 }, 1.5);
     }
   }
+  // the zone row is made from the stands: one button for each ticket zone that has a stand to sit in, and no row at a circuit that sells no zones.
+  // The gate switch in the view settings goes the same way where the map has no gates
+  {
+    const seg = $('zoneseg'), zs = [...new Set(stands.map(s => s.zone).filter(z => z != null))].sort((p, q) => p - q), names = VENUE.raw.zones || {};
+    seg.hidden = !zs.length;
+    seg.innerHTML = '<button type="button" data-z="" aria-pressed="true">전체</button>' + zs.map(z => `<button type="button" data-z="${z}" aria-pressed="false">${(names[z] && names[z].name) || 'Zone ' + z}</button>`).join('');
+    const g = document.querySelector('.opt[data-layer="gates"]'); if (g) g.hidden = !(meta.gates && meta.gates.length);
+  }
   $('zoneseg').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     state.zone = b.dataset.z ? +b.dataset.z : null;
@@ -92,7 +101,7 @@ export function initUI(api) {
     const s = meta.stands[id]; state.sel = id; state.seat = id; if (row) state.row = row;
     const eye = seatEye(id, state.row);
     cam.enterSeat(eye.slice(0, 3), [eye[3], 0.9, eye[4]], state.reduce ? 0.01 : 1.6);
-    $('seatname').textContent = s.name + ' 관람석';
+    $('seatname').textContent = /grandstand/i.test(s.name) ? s.name : s.name + ' 관람석';   // a name that already says grandstand is not given the word twice
     const st = stands.find(x => x.id === id);
     $('seatsub').textContent = st.where + ` · 눈높이 ${eye[1].toFixed(1)}m`;
     for (const x of $('rowseg').children) x.setAttribute('aria-pressed', x.dataset.r === state.row ? 'true' : 'false');
@@ -184,19 +193,7 @@ export function initUI(api) {
     const o = e.target.closest('.opt'); if (o) { const k = o.dataset.layer; state.layers[k] = !state.layers[k]; o.setAttribute('aria-pressed', state.layers[k] ? 'true' : 'false'); markDirty(); return; }
     const q = e.target.closest('#qseg button'); if (q) { state.quality = q.dataset.q; state.scale = 1; state.degrade = 0; for (const x of $('qseg').children) x.setAttribute('aria-pressed', x === q ? 'true' : 'false'); }
   });
-  const src = [
-    ['건물', `OpenStreetMap에 올라온 건물과 건물 부분 ${meta.counts.buildings.toLocaleString('ko-KR')}개의 윤곽과 높이를 그대로 세웠어요. 창문 불빛과 1층 상점은 그림이에요.`],
-    ['트랙', '앱의 서킷 맵과 같은 실측 좌표예요. 폭은 공식 범위 10~15m 안에서 11m로 그렸어요.'],
-    ['관람석', '공식 서킷 파크 맵 2026년 9월 10일판의 자리를 옮겼어요. 안내도에 축척이 없어 위치에 오차가 있고, 높이와 기울기는 추정이에요.'],
-    ['조명', '2008년 공식 계획의 높이 10m, 기둥 간격 32m, 투광기 간격 4m를 따랐어요. 트랙의 어느 쪽에 서 있는지는 추정이에요.'],
-    ['고가도로와 대관람차', '지도에 높이가 없는 고가도로는 20m까지 올렸어요. 싱가포르 플라이어는 지도에 있는 자리와 크기 그대로, 지름 150m에 꼭대기 165m인 고리로 그렸어요.'],
-    ['해와 하늘', '싱가포르의 그 날짜와 시각으로 해의 위치를 계산했어요. 구름은 그림이고, 날씨와 달은 넣지 않았어요.'],
-    ['세션 시각', 'Formula 1 공식 타임테이블의 싱가포르 시간이에요. 바뀔 수 있어요.'],
-    ['스크린, 매점, 무대, 게이트', '공식 서킷 파크 맵에 표시된 자리에 세웠어요. 모양과 크기, 향하는 쪽은 그림이에요. 무대 조명은 공식 라인업의 공연 시간에 켜져요.'],
-    ['차 모형', 'F1 2026 concept · polygon model · 만든 이 Qvist_designs · CC BY 4.0 · sketchfab.com/3d-models/ea3bde709b1e4dc9b0ec8557d106ed42 · 부품 나누기 filan214 · 줄이기 BadCodes · Gantry에서 좌표와 도색을 바꾸고 먼 차용으로 더 줄였어요.'],
-    ['차, 관중, 나무', '달리는 차의 움직임과 관중, 걸어 다니는 사람, 나무와 가로등, 트랙 옆 광고판과 깃발은 그림이에요. 실제 기록이나 위치가 아니에요. 광고판과 전광판에는 Gantry 로고와 문구를 넣었어요.'],
-    ['지도 자료', '© OpenStreetMap 기여자 · OpenFreeMap 2026년 9월 27일판'],
-  ];
+  const src = LOOK.sources(meta);   // what is data and what is drawn, said circuit by circuit
   for (const [k, v] of src) { const li = el('li'); li.append(el('b', null, k), document.createTextNode(v)); $('srclist').append(li); }
   // mobile sheet
   $('mtoggle').addEventListener('click', () => { $('panel').classList.toggle('open'); setTimeout(markDirty, 300); });
@@ -227,7 +224,7 @@ export function initUI(api) {
   for (const s of stands) {
     const d = el('div'); const b = el('button'); b.type = 'button'; b.tabIndex = -1; b.append(el('i'), document.createTextNode(s.name));
     b.addEventListener('click', () => { if ($('panel').classList.contains('open') === false && innerWidth < 860) $('panel').classList.add('open'); select(s.id, true); });
-    d.append(b); add('stand', s.c[0], s.top + 5, s.c[1], d, 20 + (s.len > 80 ? 5 : 0), s.name.length * 7.4 + 34, { id: s.id, zone: s.zone });
+    d.append(b); add('stand', s.c[0], (s.roof ? s.roof + 7 : s.top + 5), s.c[1], d, 20 + (s.len > 80 ? 5 : 0), s.name.length * 7.4 + 34, { id: s.id, zone: s.zone });
   }
   for (const t of meta.turns) add('turn', t.x, 2.5, t.z, el('div', null, String(t.n)), 10, 22, { cx: t.cx, cz: t.cz });
   for (const l of VENUE.landmarks) { const d = el('div', l.w ? 'w' : null, l.t); add('place', l.xy[0], (meta.placeH && meta.placeH[l.t]) || 4, l.xy[1], d, l.r === 1 ? 30 : l.r === 2 ? 8 : 4, l.t.length * 13 + 4, { r: l.r }); }
@@ -342,5 +339,5 @@ export function initUI(api) {
     time(); syncList();
     hint(true, matchMedia('(pointer: coarse)').matches ? '끌어서 돌리고, 두 손가락으로 옮기거나 당겨 보세요' : '끌어서 돌리고, 휠로 당겨 보세요');
   }
-  return { tap, hint, time, frame, ready, offset, closeTop, dirtyKey: () => (state.sel || '') + '|' + (state.zone || '') + '|' + (state.seat || '') + '|' + state.row + '|' + JSON.stringify(state.layers), crowd: () => crowdK, sig: (o) => { o[0] = sigV[0]; o[1] = sigV[1]; return o; }, liveSession: () => liveCache, standState: i => { const s = stands[i]; if (state.seat) return 0; if (state.zone && s.zone !== state.zone) return 2; return s.id === state.sel ? 1 : 0; }, select, enterSeat, leaveSeat };
+  return { tap, hint, time, frame, ready, offset, closeTop, dirtyKey: () => (state.sel || '') + '|' + (state.zone || '') + '|' + (state.seat || '') + '|' + state.row + '|' + JSON.stringify(state.layers), crowd: () => crowdK, sig: (o) => { o[0] = sigV[0]; o[1] = sigV[1]; return o; }, liveSession: () => liveCache, standState: i => { const s = stands[i]; if (!s || state.seat) return 0; if (state.zone && s.zone !== state.zone) return 2; return s.id === state.sel ? 1 : 0; }, select, enterSeat, leaveSeat };
 }

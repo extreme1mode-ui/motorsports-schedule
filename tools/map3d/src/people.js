@@ -206,3 +206,35 @@ export function treeMeshLo() {
   for (let i = 0; i < 4; i++) { const a = c[i], b = c[(i + 1) % 4]; for (const p of [[a[0], 0, a[1]], [b[0], h, b[1]], [b[0], 0, b[1]], [a[0], 0, a[1]], [a[0], h, a[1]], [b[0], h, b[1]]]) out.push(p[0], p[1], p[2], 1, 0, p[1], 0, 1); }
   return new Float32Array(out);
 }
+
+// ── date palms (Sakhir): a slim trunk and a crown of arching fronds. Same vertex layout as the trees above:
+// x, y, z, part (0 crown / 1 trunk), centre the shading normal is measured from (x, y, z), shade
+function palmMesh(nFrond, nSeg, trunkSides) {
+  const out = [];
+  const H = 6.6, lean = [0.22, 0.10];
+  const top = [lean[0], H, lean[1]];
+  // trunk: a tapering prism that leans a little
+  for (let i = 0; i < trunkSides; i++) {
+    const a0 = i / trunkSides * Math.PI * 2, a1 = (i + 1) / trunkSides * Math.PI * 2;
+    const P = (a, y) => { const r = 0.24 - 0.09 * (y / H); const k = y / H; return [lean[0] * k * k + Math.cos(a) * r, y, lean[1] * k * k + Math.sin(a) * r]; };
+    const q = [P(a0, 0), P(a1, 0), P(a1, H), P(a0, 0), P(a1, H), P(a0, H)];
+    for (const p of [q[0], q[2], q[1], q[3], q[5], q[4]]) { const k = p[1] / H; out.push(p[0], p[1], p[2], 1, lean[0] * k * k, p[1], lean[1] * k * k, 1); }
+  }
+  // fronds: each a strip that rises from the head, arches out and droops; drawn on both faces
+  let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let f = 0; f < nFrond; f++) {
+    const a = f / nFrond * Math.PI * 2 + rnd() * 0.5, up = f % 3 === 0 ? 1.15 : f % 3 === 1 ? 0.55 : 0.05, len = 2.7 + rnd() * 0.7, shade = 0.78 + rnd() * 0.34;
+    const dx = Math.cos(a), dz = Math.sin(a), sx = -dz, sz = dx;
+    const pt = t => { const r = len * t, y = H + 0.25 + up * len * 0.55 * t - (0.75 + 0.35 * up) * len * t * t; return [top[0] + dx * r, y, top[2] + dz * r]; };
+    for (let s = 0; s < nSeg; s++) {
+      const t0 = s / nSeg, t1 = (s + 1) / nSeg, w0 = 0.42 * Math.sin(Math.PI * (0.12 + 0.88 * t0)) + 0.04, w1 = s + 1 === nSeg ? 0.02 : 0.42 * Math.sin(Math.PI * (0.12 + 0.88 * t1)) + 0.04;
+      const c0 = pt(t0), c1 = pt(t1);
+      const A = [c0[0] - sx * w0, c0[1] - 0.10 * w0, c0[2] - sz * w0], B = [c0[0] + sx * w0, c0[1] - 0.10 * w0, c0[2] + sz * w0];
+      const C = [c1[0] + sx * w1, c1[1] - 0.10 * w1, c1[2] + sz * w1], D = [c1[0] - sx * w1, c1[1] - 0.10 * w1, c1[2] - sz * w1];
+      for (const tri of [[A, B, C], [A, C, D], [A, C, B], [A, D, C]]) for (const p of tri) out.push(p[0], p[1], p[2], 0, p[0] - dx * 0.25, p[1] - 1.0, p[2] - dz * 0.25, shade);
+    }
+  }
+  return new Float32Array(out);
+}
+export function palmMeshHi() { return palmMesh(13, 4, 6); }
+export function palmMeshLo() { return palmMesh(7, 2, 3); }

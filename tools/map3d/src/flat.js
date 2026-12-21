@@ -4,8 +4,8 @@
 // follows it every frame, so a pin sits on the same ground point the 3D scene shows there.
 import { GantryMap } from './map2d/map-core.js';
 import { mapMarkup } from './map2d/map-markup.js';
-import BASE from './map2d/base-lite.json';
-import VN from './venue-sgp26.js';
+import BASE from 'map3d-base';
+import VN from 'map3d-venue';
 import CSS_TOKENS from './map2d/tokens-scoped.css';
 import CSS_MAP from './map2d/circuit-map.css';
 import CSS_BASE from './map2d/basemap.css';

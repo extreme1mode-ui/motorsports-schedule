@@ -1,4 +1,5 @@
 import { lerp, clamp } from './glx.js';
+import LOOK from 'map3d-look';
 // Sky / light keyframes by sun altitude (degrees). All colours are display-linear; `art` is how visible
 // artificial light is at that sky brightness (the lamps themselves do not change, the eye's exposure does).
 const K = [
@@ -26,7 +27,7 @@ export function computeEnv(alt, az) {
   // x east, y up, z south
   const sunDir = [Math.sin(az * r) * ca, Math.sin(alt * r), -Math.cos(az * r) * ca];
   const sunCol = [sc[0] * sunI, sc[1] * sunI, sc[2] * sunI];
-  const land = [0.47, 0.46, 0.44];
+  const land = LOOK.land;
   const up = Math.max(sunDir[1], 0);
   const landLit = [land[0] * (sunCol[0] * up + amb[0]), land[1] * (sunCol[1] * up + amb[1]), land[2] * (sunCol[2] * up + amb[2])];
   const fogCol = mix3(mix3(hor2, hor, 0.3), zen, 0.20);

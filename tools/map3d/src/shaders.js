@@ -1,3 +1,4 @@
+import LOOK from 'map3d-look';
 // GLSL ES 3.00 sources. COMMON is prepended to every scene shader (vertex and fragment).
 export const COMMON = `
 uniform mat4 uVP;
@@ -185,7 +186,7 @@ void main(){
       vec3 shop = mix(mix(vec3(1.0, 0.80, 0.55), vec3(0.78, 0.90, 1.0), step(0.72, hash(vec2(bi, seed * 77.0)))), vec3(0.95, 0.93, 0.88), pitB);
       alb = mix(alb, mix(alb, vec3(0.045, 0.055, 0.065), glass * 0.85), sl);
       float fascia = smoothstep(3.42, 3.50, y) * (1.0 - smoothstep(4.02, 4.10, y)) * open;
-      alb = mix(alb, mix(alb, hue(hash(vec2(bi, seed * 5.0))) * mix(0.22, 0.45, pitB) + 0.04, fascia * 0.8), sl);
+      alb = mix(alb, mix(alb, hue(hash(vec2(bi, seed * 5.0))) * mix(0.22, 0.45, pitB) + 0.04, fascia * 0.8${LOOK.fascia === 'pit' ? ' * pitB), sl);   // coloured fronts on the pit garages only: this is not a shopping street' : '), sl);'}
       emis = mix(emis, shop * glass * mix(mull, 1.0, pitB) * uNight * 0.50 * mix(0.55 + 0.45 * hash(vec2(bi * 3.0, seed)), 1.0, pitB), sl);
     }
   } else if (vKind < 1.5) {
@@ -407,8 +408,14 @@ void main(){
     alb *= 0.80 + 0.26 * big + 0.16 * vnoise(vW.xz * 0.6);
     float gl = 1.0 - smoothstep(0.08, 0.5, fwidth(vW.x * 4.0));
     alb *= 1.0 + gl * 0.16 * (hash(floor(vW.xz * 4.0)) - 0.5);
-  } else if (vKind < 1.5 || vKind > 8.5) {
-    // paving slabs (smaller on the footpaths than on the open ground)
+${LOOK.desert ? `  } else if (vKind > 8.5 || (vKind > 3.5 && vKind < 4.5)) {
+    // desert ground and sand: wind-blown patches at three scales, no joints
+    float fwd = fwidth(vW.x);
+    alb *= 0.84 + 0.20 * big + 0.12 * vnoise(vW.xz * 0.31);
+    alb *= 1.0 + 0.07 * (vnoise(vW.xz * 1.7) - 0.5) * (1.0 - smoothstep(0.10, 0.45, fwd)) + 0.05 * (vnoise(vW.xz * 6.0) - 0.5) * (1.0 - smoothstep(0.03, 0.12, fwd));
+  } else if (vKind < 1.5) {
+` : `  } else if (vKind < 1.5 || vKind > 8.5) {
+`}    // paving slabs (smaller on the footpaths than on the open ground)
     float sz = vKind < 1.5 ? 1.2 : 3.0;
     vec2 q = vW.xz / sz; vec2 g = abs(fract(q) - 0.5); float fw = max(fwidth(q.x), fwidth(q.y));
     float lod = 1.0 - smoothstep(0.06, 0.40, fw);
@@ -425,7 +432,7 @@ void main(){
   float ndl = pow(max(uSunDir.y, 0.0), 0.62);
   float sh = ndl > 0.0 ? shadowAt(vW, up) : 1.0;
   vec3 col = alb * (uSunCol * ndl * sh + uAmbSky * lf.z * mix(0.80, 1.0, sh));
-  col += alb * FLOODC * lf.x * uFlood * (vKind < 0.5 ? 1.1 : (vKind > 8.5 ? 0.6 : (vKind < 1.5 ? 0.9 : 1.4)));
+  col += alb * FLOODC * lf.x * uFlood * (vKind < 0.5 ? 1.1 : (${LOOK.desert ? 'vKind > 8.5 || (vKind > 3.5 && vKind < 4.5)' : 'vKind > 8.5'} ? 0.6 : (vKind < 1.5 ? 0.9 : 1.4)));
   float road = step(1.5, vKind) * step(vKind, 2.5);
   col += alb * STREETC * uNight * (lf.y * 0.75 + road * 0.30);
   col = mix(uOut, col, lf.w);

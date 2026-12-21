@@ -2,6 +2,7 @@
 //   raceId : season-*.json의 경기 id. 이 경기의 상세·홈 히어로에 진입점이 붙는다.
 //   match  : 서킷·도시 이름. OpenF1 일정은 id가 f1-<meeting_key>이고 정적 레코드와 맞을 때만 staticId가 붙어서,
 //            id로 못 찾으면 2026 F1 경기 중 이 이름으로 찾는다(싱가포르는 원래 이 방식이었다).
+//            2027 경기는 id로만 찾으므로 match를 두지 않는다(같은 서킷의 2026 경기에 붙으면 안 된다).
 //   mini   : 상세 카드 미니 서킷(64×48) path. 각 경기 base.json의 track.pts에서 뽑은 계산 결과다
 //            (식: 바운딩 박스 → pad = max(w,h)·0.06 → 'M x y L …Z', 정수 반올림).
 //   sub    : 카드 설명 문구 i18n 키. 교통 수단 이름이 경기마다 달라 키를 나눈다.
@@ -10,6 +11,7 @@
 //            src는 tools/map3d가 만드는 뷰어 페이지, poster · posterTall은 받는 동안 보이는 그림(가로 · 세로).
 //            seats는 홈 구좌(home/Map3DPromo.jsx)의 '자리에서 보기' 줄: [관람석 id, 이름, 가까운 코너 번호 | [앞 코너, 뒤 코너]].
 //            이름과 코너는 뷰어가 그 자리에서 보여 주는 값과 같다. 순서는 지도의 관람석 순서. 그림은 seatImg + '<id>.webp'(352×198).
+//            promo: false면 홈 구좌에 올리지 않는다(지도는 그대로 3D로 열린다). 홍보를 시작할 때 그 줄을 지운다.
 export const VENUES = [
   {
     id: 'jpn26', raceId: 'f1-2026-3-japanesegrandprix', sub: 'cm.sub.shuttle',
@@ -99,6 +101,21 @@ export const VENUES = [
     mini: { d: 'M337 1085L497 1062L737 1030L750 1026L759 1016L766 1002L767 989L764 975L725 813L719 795L710 782L695 769L682 763L614 742L591 731L575 719L559 705L548 692L539 681L529 656L525 637L525 617L529 593L537 568L554 503L560 455L560 421L557 392L539 241L526 145L524 134L521 125L514 116L502 106L495 104L486 103L478 104L469 107L463 114L459 120L454 130L439 174L425 238L305 593L258 731L232 808L213 867L192 941L150 1077L109 1199L104 1211L103 1220L104 1226L108 1231L119 1231L157 1227L165 1227L172 1235L194 1316L198 1332L212 1366L224 1390L251 1429L282 1464L320 1497L484 1625L521 1655L550 1676L589 1701L623 1720L677 1746L727 1768L800 1803L832 1815L849 1816L868 1812L885 1802L894 1793L901 1785L907 1772L910 1759L912 1748L910 1729L907 1715L901 1702L893 1690L882 1679L868 1670L853 1663L831 1660L659 1646L638 1643L629 1641L619 1638L527 1581L518 1574L511 1566L505 1549L483 1449L485 1441L490 1436L497 1434L574 1422L583 1419L589 1416L595 1409L601 1398L602 1384L602 1315L597 1303L590 1296L579 1292L565 1289L553 1287L536 1287L520 1288L360 1312L346 1313L328 1313L311 1310L300 1306L292 1299L284 1290L240 1211L217 1175L212 1164L209 1150L208 1137L208 1123L210 1113L216 1106L223 1102L240 1099L337 1085Z', vb: '0 0 1015 1918' },
     load: () => import('./abu26/chunk.js'),
   },
+  {
+    // 2027 개막전. 관람 안내도가 아직 없어 구역 · 게이트 · 교통이 없고, 관람석 8곳과 세션 시간만 있다(그래서 맞는 sub 문구가 없어 비워 둔다)
+    id: 'bhr27', raceId: 'f1-2027-1-bahraingrandprix',
+    map3d: {
+      src: '/map3d/bhr27/index.html', poster: '/map3d/bhr27/hero.jpg', posterTall: '/map3d/bhr27/hero-p.jpg',
+      promo: false,   // 홈 구좌에는 아직 올리지 않는다(개막 때 홍보와 함께 연다)
+      seatImg: '/map3d/bhr27/seats/',
+      seats: [
+        ['main', 'Main Grandstand', [15, 1]], ['t1', 'Turn 1 Grandstand', 1], ['univ1', 'University Grandstand 1', 2], ['univ2', 'University Grandstand 2', 3],
+        ['univ3', 'University Grandstand 3', 3], ['beyon', 'Beyon Grandstand', [10, 11]], ['victory1', 'Victory Grandstand 1', [13, 14]], ['victory2', 'Victory Grandstand 2', 14],
+      ],
+    },
+    mini: { d: 'M88 775L98 638L107 302L116 83L120 73L129 72L139 74L146 79L191 125L204 130L217 129L297 103L316 101L333 102L853 202L871 208L880 217L883 230L881 242L875 255L864 269L851 280L833 294L770 340L720 392L708 404L698 421L675 472L667 483L655 491L644 497L625 499L568 490L552 490L536 493L523 500L507 515L392 660L381 670L365 672L355 665L351 649L352 625L380 460L396 357L398 337L395 318L391 304L383 290L335 249L329 246L322 248L317 255L300 383L296 468L287 620L281 780L275 925L278 949L287 963L302 971L323 975L344 974L371 969L398 956L421 939L443 917L457 894L483 828L497 801L510 785L528 770L549 757L579 750L612 749L635 754L666 769L747 809L763 821L777 835L785 848L793 863L793 876L786 889L772 903L753 917L138 1259L127 1265L109 1266L101 1258L74 1201L72 1178L72 1135L80 898L88 775Z', vb: '0 0 954 1337' },
+    load: () => import('./bhr27/chunk.js'),
+  },
 ];
 
 const BY_RACE = Object.fromEntries(VENUES.map((v) => [v.raceId, v]));
@@ -109,6 +126,6 @@ export function venueOfRace(race) {
   if (hit) return hit;
   if (race.series !== 'F1' || !String(race.raceDateKst || race.weekendStart || '').startsWith('2026')) return null;
   const s = [race.circuit, race.circuitKo, race.city].join(' ');
-  return VENUES.find((v) => v.match.test(s)) || null;
+  return VENUES.find((v) => v.match && v.match.test(s)) || null;
 }
 export const venueById = (id) => BY_ID[id] || null;

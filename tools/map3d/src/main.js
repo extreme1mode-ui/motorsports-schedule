@@ -8,9 +8,10 @@ import { VENUE } from './venue.js';
 import { initUI } from './ui.js';
 import { createCrowd } from './crowd.js';
 import { drawAds, loadAdFont } from './ads.js';
+import LOOK from 'map3d-look';
 
 const NO_OFF = { x: 0, y: 0 };
-const LAT = 1.2914, LON = 103.864;   // Marina Bay pit straight
+const LAT = LOOK.lat, LON = LOOK.lon;   // where the sun is worked out for: the pit straight
 const canvas = document.getElementById('gl');
 const params = new URLSearchParams(location.search);
 // embed contract: the host page passes #embed=1&seat=<id>&row=<front|mid|back>&day=<0-2>&t=<minutes>&theme=<light|dark>&back=<label, or 0 for none>&eb=<eyebrow>&share=0&sel=<id>&clock=app&strict=1
@@ -29,7 +30,7 @@ post('hello', {});
 const t0 = performance.now();
 const ownBack = !embed || hp.get('back') !== '0';   // a host with its own back control (the Toss navigation bar) must not show a second one
 const state = {
-  day: 2, min: 20 * 60 + 50, quality: 'auto', tier: 'high', scale: 1, sel: null, seat: null, row: 'mid', ticket: 'none',
+  day: LOOK.start.day, min: LOOK.start.min, quality: 'auto', tier: 'high', scale: 1, sel: null, seat: null, row: 'mid', ticket: 'none',
   layers: { stands: true, turns: true, places: true, gates: false }, live: null, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches,
 };
 const TIERS = {
@@ -235,9 +236,9 @@ async function boot() {
     }
     frames++;
   }
-  // opening view: Padang in front, the bay, Marina Bay Sands and the Flyer behind
+  // opening view: each circuit's own (look-<id>.js), one for an upright screen and one for a wide one
   const portrait = canvas.clientWidth < canvas.clientHeight;
-  const hero = portrait ? { tx: 960, tz: 660, dist: 2350, yaw: 1.72, pitch: 0.66 } : { tx: 1150, tz: 720, dist: 1560, yaw: 2.15, pitch: 0.30 };
+  const hero = { ...(portrait ? LOOK.hero.tall : LOOK.hero.wide) };
   api.hero = hero;
   if (state.reduce) cam.snap(hero);
   else { cam.snap({ ...hero, dist: hero.dist * 1.8, yaw: hero.yaw - 0.5, pitch: 0.74 }); cam.flyTo(hero, 2.8); }

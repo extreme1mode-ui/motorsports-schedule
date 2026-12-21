@@ -19,11 +19,11 @@ import { useFormat } from '../use-format.js';
 import { useT } from '../i18n/index.js';
 import { trackOnce } from './once.js';
 
-// 구좌에 올릴 경기: 3D 뷰어와 자리 목록이 있는 첫 경기(지금은 싱가포르 하나)
+// 구좌에 올릴 경기: 3D 뷰어와 자리 목록이 있는 첫 경기(지금은 싱가포르 하나). map3d.promo가 false인 경기는 건너뛴다(바레인)
 function pickRace(races) {
   for (const race of races || []) {
     const venue = venueOfRace(race);
-    if (venue && venue.map3d && venue.map3d.seats && race.status !== 'cancelled') return { race, venue };
+    if (venue && venue.map3d && venue.map3d.seats && venue.map3d.promo !== false && race.status !== 'cancelled') return { race, venue };
   }
   return null;
 }

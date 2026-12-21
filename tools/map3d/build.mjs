@@ -1,4 +1,4 @@
-// 3D 서킷 맵 뷰어를 만든다 → public/map3d/sgp26/{index.html, app.js}
+// 3D 서킷 맵 뷰어를 만든다 → public/map3d/<경기>/{index.html, app.js} (아래 VENUES의 경기마다 하나씩)
 //   node tools/map3d/build.mjs
 // 뷰어는 앱과 따로 도는 한 장짜리 페이지다(앱은 src/circuit-map/map3d-host.js로 iframe에 띄운다).
 // 위에서 보기의 지도 기능은 제품의 서킷 맵 코드를 그대로 쓴다: 이 스크립트가 src/circuit-map/의 파일을 읽어
@@ -7,13 +7,18 @@
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, '..', '..');
-const VENUE = 'sgp26';
-const cm = join(root, 'src', 'circuit-map'), gen = join(here, 'src', 'map2d'), out = join(root, 'public', 'map3d', VENUE);
+// 3D 뷰어가 있는 경기. 경기를 더하려면 세 가지가 있어야 한다:
+//   src/circuit-map/venues/<id>/  앱의 지도 데이터(venue.js · base.json). 관람석 · 세션 · 구역은 여기서 온다
+//   tools/map3d/src/look-<id>.js  3D에서만 쓰는 설정(해 · 첫 화면 · 땅의 칠 · 페이지 글자 · 지도 정보 줄)
+//   public/map3d/<id>/            장면 파일(scene.png · scene.json · light.jpg)과 글꼴, 받는 동안 보이는 그림. 장면은 이 저장소 밖에서 만든다
+// 뷰어 코드는 경기와 무관하고, 경기별 파일은 묶을 때 이름(map3d-venue · map3d-look · map3d-base)으로 바꿔 끼운다.
+const VENUES = ['sgp26', 'bhr27'];
+const cm = join(root, 'src', 'circuit-map'), gen = join(here, 'src', 'map2d');
 const read = p => readFileSync(p, 'utf8'), write = (p, s) => writeFileSync(p, s);
-mkdirSync(gen, { recursive: true }); mkdirSync(out, { recursive: true });
+mkdirSync(gen, { recursive: true });
 
 // ── 1. 지도 코어: 사본 + 패치 9곳 ──
 const PATCHES = [
@@ -44,7 +49,7 @@ if (markup.split('id=\\"app\\"').length !== 2) throw new Error('[map3d] map-mark
 write(join(gen, 'map-markup.js'), '// [3D] 만든 파일. 고치지 말 것.\n' + markup.replace('id=\\"app\\"', 'id=\\"cmapp\\"'));
 copyFileSync(join(cm, 'circuit-map.css'), join(gen, 'circuit-map.css'));
 copyFileSync(join(cm, 'basemap.css'), join(gen, 'basemap.css'));
-copyFileSync(join(cm, 'venues', VENUE, 'venue.js'), join(here, 'src', `venue-${VENUE}.js`));
+for (const VENUE of VENUES) copyFileSync(join(cm, 'venues', VENUE, 'venue.js'), join(here, 'src', `venue-${VENUE}.js`));
 
 // ── 2. 제품 토큰: 지도 호스트 범위로, 그리고 지도 위 글자용(장면의 낮/밤) ──
 const tokens = read(join(root, 'src', 'styles', 'tokens.css'));
@@ -61,13 +66,18 @@ const dark = [...props(tokens, ':root,[data-theme="dark"]'), ...props(cmCss, '#c
 const light = [...props(tokens, '[data-theme="light"]{'), ...props(cmCss, '[data-theme="light"] #cm{'), ...props(bmCss.slice(bmCss.search(/\[data-theme="light"\]\s*#cm\s*\{/)), '#cm')].filter(p => !skip.test(p));
 write(join(gen, 'scene-tokens.css'), `/* 만든 파일: 지도 위 글자와 핀은 앱 테마가 아니라 3D 장면의 낮/밤을 따른다 */\n#cm #mapwrap[data-scene="night"]{${dark.join(';')}}\n#cm #mapwrap[data-scene="day"]{${dark.join(';')};${light.join(';')}}\n`);
 
-// ── 3. 지도 데이터: 그리던 바탕(건물·도로·녹지)은 3D가 대신하므로 뺀다 ──
-const base = JSON.parse(read(join(cm, 'venues', VENUE, 'base.json'))), bm = base.bm || {};
-base.bm = { water: bm.water || '', pit: bm.pit, exits: bm.exits || [], shore: '', green: '', pier: '', deck: '', b0: '', b1: '', b2: '', roads: {}, rbridge: {} };
-write(join(gen, 'base-lite.json'), JSON.stringify(base));
-
-// ── 4. 묶기 ──
-await build({ entryPoints: [join(here, 'src', 'main.js')], bundle: true, format: 'iife', target: 'es2020', minify: true, loader: { '.css': 'text' }, outfile: join(out, 'app.js'), logLevel: 'warning' });
-const body = read(join(here, 'src', 'index.html')).replace(/^<meta name="claude:[^\n]*\n/gm, '');
-write(join(out, 'index.html'), '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}</style></head><body>' + body + '</body></html>\n');
-console.log(`[map3d] ${VENUE}: public/map3d/${VENUE}/app.js, index.html`);
+// ── 3 · 4. 경기마다: 지도 데이터를 줄이고(그리던 바탕 = 건물 · 도로 · 녹지는 3D가 대신한다) 묶는다 ──
+const page = read(join(here, 'src', 'index.html'));
+for (const VENUE of VENUES) {
+  const out = join(root, 'public', 'map3d', VENUE); mkdirSync(out, { recursive: true });
+  const base = JSON.parse(read(join(cm, 'venues', VENUE, 'base.json'))), bm = base.bm || {};
+  base.bm = { water: bm.water || '', pit: bm.pit, exits: bm.exits || [], shore: '', green: '', pier: '', deck: '', b0: '', b1: '', b2: '', roads: {}, rbridge: {} };
+  write(join(gen, `base-lite-${VENUE}.json`), JSON.stringify(base));
+  const alias = { 'map3d-venue': join(here, 'src', `venue-${VENUE}.js`), 'map3d-look': join(here, 'src', `look-${VENUE}.js`), 'map3d-base': join(gen, `base-lite-${VENUE}.json`) };
+  await build({ entryPoints: [join(here, 'src', 'main.js')], bundle: true, format: 'iife', target: 'es2020', minify: true, loader: { '.css': 'text' }, alias, outfile: join(out, 'app.js'), logLevel: 'warning' });
+  // 페이지의 글자는 look-<id>.js의 page에서 온다
+  const words = (await import(pathToFileURL(alias['map3d-look']).href)).default.page;
+  const body = page.replace(/\{\{(\w+)\}\}/g, (m, k) => { if (typeof words[k] !== 'string') throw new Error(`[map3d] look-${VENUE}.js의 page에 ${k}가 없어요`); return words[k]; });
+  write(join(out, 'index.html'), '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}</style></head><body>' + body + '</body></html>\n');
+  console.log(`[map3d] ${VENUE}: public/map3d/${VENUE}/app.js, index.html`);
+}

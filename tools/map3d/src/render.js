@@ -1,6 +1,7 @@
 import { m4, program, tex, fbo, clamp } from './glx.js';
 import * as S from './shaders.js';
-import { seatedMesh, seatedMeshHi, seatedMeshFar, standingMesh, standingMeshFar, treeMeshHi, treeMeshLo } from './people.js';
+import { seatedMesh, seatedMeshHi, seatedMeshFar, standingMesh, standingMeshFar, treeMeshHi, treeMeshLo, palmMeshHi, palmMeshLo } from './people.js';
+import LOOK from 'map3d-look';
 
 // ── small procedural meshes ──
 function carMesh() {
@@ -225,7 +226,7 @@ export async function createRenderer(canvas, base, onProgress) {
     gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 32, 16);
     gl.bindBuffer(gl.ARRAY_BUFFER, treeInstBuf); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 16, 0); gl.vertexAttribDivisor(2, 1);
   });
-  const treeHiM = treeMeshHi(), treeLoM = treeMeshLo(), treeHiVerts = treeHiM.length / 8, treeLoVerts = treeLoM.length / 8;
+  const palm = meta.treeKind === 'palm'; const treeHiM = palm ? palmMeshHi() : treeMeshHi(), treeLoM = palm ? palmMeshLo() : treeMeshLo(), treeHiVerts = treeHiM.length / 8, treeLoVerts = treeLoM.length / 8;
   const treeHiVAO = mkTree(treeHiM), treeLoVAO = mkTree(treeLoM);
   // a ground-level sphere against the view volume (generous, so nothing pops at the edge)
   const sphereIn = (vp, x, z, r) => {
@@ -341,7 +342,7 @@ export async function createRenderer(canvas, base, onProgress) {
   function drawTrails(f, mirY) {
     if (!f.cars || !f.cars.n || !f.cars.trail) return;
     const pr = P('trail', S.TRAIL_VS, S.TRAIL_FS); setCommon(pr, f, mirY);
-    gl.uniform1f(pr.u.uK, 0.25 + 1.6 * f.env.night);
+    gl.uniform1f(pr.u.uK, (LOOK.dayTrail ? 0.25 : 0.0) + 1.6 * f.env.night);   // a circuit raced in daylight shows no glowing trail by day
     gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ONE, gl.ONE); gl.depthMask(false);
     gl.bindVertexArray(trailVAO); gl.drawElements(gl.TRIANGLES, f.cars.n * TR_N * 6, gl.UNSIGNED_SHORT, 0); stats.draws++;
     gl.disable(gl.BLEND); gl.depthMask(true);
