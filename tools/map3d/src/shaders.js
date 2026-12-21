@@ -160,7 +160,7 @@ void main(){
     room = mix(room, room * 0.62, back * step(hp.y, 0.38) * step(0.5, fract(rh * 7.0)));   // furniture along the back wall
     float roomK = d1 * dB * (1.0 - smoothstep(0.02, 0.10, max(fwx, fwy))) * (1.0 - smoothstep(0.55, 0.85, abs(dot(Vd, Tw))));
     emis = mix(emis, wc * room * lit * band * wmask * uNight * (0.55 + 0.6 * fract(r * 7.7)) * 0.85, roomK);
-    float fresW = 0.04 + 0.96 * pow(1.0 - max(dot(-Vd, N), 0.0), 5.0);
+    float fresW = 0.04 + 0.96 * pow(clamp(1.0 - dot(-Vd, N), 0.0, 1.0), 5.0);   // clamped: two unit vectors can multiply to a hair over 1, and pow of a negative number is not a number
     vec3 Rw = reflect(Vd, N); Rw.y = abs(Rw.y);
     specW = skyColor(Rw) * fresW * gl * (1.0 - lit * uNight * 0.7) * 0.85;
 #endif
@@ -505,9 +505,9 @@ void main(){
 #else
   acc = (lightField(vW.xz + dh * 6.0).x + lightField(vW.xz + dh * 30.0).x) * 0.5;
 #endif
-  float graze = pow(1.0 - max(V.y, 0.0), 4.0);
+  float graze = pow(clamp(1.0 - V.y, 0.0, 1.0), 4.0);
   float rough = 0.75 + 0.5 * vnoise(vW.xz * 1.3);
-  col += FLOODC * uFlood * gloss * (0.05 * pow(1.0 - V.y, 3.0) + acc * graze * rough * 1.1);
+  col += FLOODC * uFlood * gloss * (0.05 * pow(max(1.0 - V.y, 0.0), 3.0) + acc * graze * rough * 1.1);
   col += skyColor(reflect(-V, up)) * gloss * graze * 0.35;
   o = vec4(fog(col, vW), 1.0);
 }`;
@@ -537,7 +537,7 @@ void main(){
          + wave(p, vec2(0.62, -0.78), 3.70, 2.9, 0.010) + wave(p, vec2(-0.17, 0.98), 5.90, 3.6, 0.007);
   g *= amp;
   vec3 N = normalize(vec3(g.x, 1.0, g.y));
-  float fres = 0.02 + 0.98 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+  float fres = 0.02 + 0.98 * pow(clamp(1.0 - dot(N, V), 0.0, 1.0), 5.0);
   vec3 R = reflect(-V, N); R.y = abs(R.y);
   vec3 refl = skyColor(R); vec3 smear = vec3(0.0);
 #ifdef REFL
@@ -815,7 +815,7 @@ void main(){
     col += alb * wash * uNight * (0.35 + 0.65 * max(dot(N, d / dl), 0.0)) * 22.0 / (40.0 + dl * dl * 0.06);
   }
   vec3 V = normalize(uCam - vW);
-  float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+  float rim = pow(clamp(1.0 - dot(N, V), 0.0, 1.0), 3.0);
   col += alb * hemi * rim * 0.6;
   o = vec4(fog(col, vW), 1.0);
 }`;
@@ -888,7 +888,7 @@ void main(){
   col += alb * FLOODC * fl * 3.0 * (0.40 + 0.60 * max(N.y, 0.0));
   // paint shines: the sky and the lamp rows show on the surfaces that face up
   vec3 V = normalize(uCam - vW); vec3 R = reflect(-V, N); R.y = abs(R.y);
-  float fres = 0.04 + 0.96 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+  float fres = 0.04 + 0.96 * pow(clamp(1.0 - dot(N, V), 0.0, 1.0), 5.0);
   col += gloss * fres * (skyColor(R) * 0.6 + FLOODC * fl * 0.9 * smoothstep(0.55, 0.95, R.y));
   col += gloss * FLOODC * fl * 0.6 * pow(max(R.y, 0.0), 24.0);
   if (vPart > 1.5 && vPart < 2.5) col += vec3(1.0, 0.06, 0.03) * (0.6 + 2.4 * uNight);
@@ -1025,6 +1025,7 @@ export const DOWN_FS = `
 in vec2 vUV; uniform sampler2D uTex; uniform vec2 uTexel; uniform float uFirst; uniform float uExposure; uniform float uKnee;
 out vec4 o;
 vec3 pre(vec3 c){
+  if (!(c.r + c.g + c.b < 1.0e6)) c = vec3(0.0);   // a pixel that is not a number would spread through every blur below and black out half the picture: drop it here
   if (uFirst < 0.5) return c;
   c *= uExposure;
   float l = max(c.r, max(c.g, c.b));
